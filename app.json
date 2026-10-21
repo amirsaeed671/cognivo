@@ -6,9 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cognivo",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.mobileapp.cognivo"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +35,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "streak-reminders",
+          "color": "#6C5CE7"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

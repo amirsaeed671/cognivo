@@ -1,12 +1,8 @@
 /**
- * Local script version of the daily challenge seeder — same logic as
- * supabase/functions/seed-daily-challenge/index.ts, but runnable directly
- * from your machine with Node instead of needing the function deployed.
- * Useful for local testing, backfilling missed days, or seeding ahead of
- * time before you set up the scheduled Edge Function.
- *
- * Setup:
- *   npm install --save-dev @supabase/supabase-js tsx dotenv
+ * Seeds a day's daily challenge from your machine by calling the deployed
+ * `seed-daily-challenge` Edge Function with admin rights (the function owns
+ * the seeding logic, so there's one implementation to keep correct).
+ * Useful for backfilling, seeding ahead of time, or forcing a re-seed.
  *
  * Add to a .env.server file (NOT .env — keep the service role key out of
  * anything that ships with the app bundle):
@@ -14,127 +10,51 @@
  *   SUPABASE_SERVICE_ROLE_KEY=<your service role or secret key>
  *
  * Run:
- *   npx tsx scripts/seedDailyChallenge.ts
- *   npx tsx scripts/seedDailyChallenge.ts --date=2026-09-25
- *   npx tsx scripts/seedDailyChallenge.ts --date=2026-09-25 --force
+ *   npm run seed:daily
+ *   npm run seed:daily -- --date=2026-10-22
+ *   npm run seed:daily -- --date=2026-10-22 --force
  *
- * Add a convenience script to package.json if you like:
- *   "seed:daily": "tsx scripts/seedDailyChallenge.ts"
+ * Preview the generated questions for a date without touching the database:
+ *   npm run seed:daily -- --date=2026-10-22 --dry-run
  */
 
-import { createClient } from "@supabase/supabase-js";
-import "dotenv/config";
-import { composeDailyGeneratedQuestions } from "../src/generators/dailyChallengeComposer";
+import { composeDailyGeneratedQuestions } from "../src/generators/dailyChallengeComposer.ts";
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  const dateArg = args.find((a) => a.startsWith("--date="));
+  const dateArg = args.find((a: string) => a.startsWith("--date="));
   const date = dateArg ? dateArg.split("=")[1] : new Date().toISOString().slice(0, 10);
-  const force = args.includes("--force");
-  return { date, force };
+  return { date, force: args.includes("--force"), dryRun: args.includes("--dry-run") };
 }
 
 async function main() {
-  const { date, force } = parseArgs();
+  const { date, force, dryRun } = parseArgs();
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error(
-      "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Add them to .env.server (see file header)."
-    );
-    process.exit(1);
-  }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey);
-
-  console.log(`Seeding daily challenge for ${date}${force ? " (force re-seed)" : ""}...`);
-
-  // 1. Skip if already seeded, unless --force.
-  const { data: existing } = await supabase
-    .from("daily_challenges")
-    .select("id")
-    .eq("challenge_date", date)
-    .maybeSingle();
-
-  if (existing && !force) {
-    console.log(`Already seeded (challenge_id: ${existing.id}). Pass --force to re-seed.`);
+  if (dryRun) {
+    for (const q of composeDailyGeneratedQuestions(date)) {
+      const answer = q.options.find((o) => o.id === q.correct_option_id)?.text;
+      console.log(`[${q.category}/${q.subtype} d${q.difficulty}] ${q.prompt}`);
+      console.log(`   options: ${q.options.map((o) => o.text).join(" | ")}  →  ${answer}\n`);
+    }
     return;
   }
 
-  // 2. Generate numerical + logical questions.
-  const generated = composeDailyGeneratedQuestions(date);
-
-  const { data: insertedGenerated, error: insertGeneratedError } = await supabase
-    .from("questions")
-    .insert(
-      generated.map((q) => ({
-        category: q.category,
-        subtype: q.subtype,
-        difficulty: q.difficulty,
-        prompt: q.prompt,
-        options: q.options,
-        correct_option_id: q.correct_option_id,
-        explanation: q.explanation,
-        source: q.source,
-        generator_key: q.generator_key,
-        generator_seed: q.generator_seed,
-      }))
-    )
-    .select("id");
-
-  if (insertGeneratedError) throw insertGeneratedError;
-  console.log(`Inserted ${insertedGenerated?.length ?? 0} generated questions.`);
-
-  // 3. Pull authored verbal questions.
-  const { data: verbalQuestions, error: verbalError } = await supabase
-    .from("questions")
-    .select("id")
-    .eq("category", "verbal")
-    .eq("source", "authored")
-    .limit(50);
-
-  if (verbalError) throw verbalError;
-  if (!verbalQuestions || verbalQuestions.length < 2) {
-    throw new Error(
-      "Not enough authored verbal questions in the bank (need at least 2). Add some before seeding."
-    );
-  }
-  const shuffledVerbal = [...verbalQuestions].sort(() => Math.random() - 0.5).slice(0, 2);
-
-  // 4. Create the daily_challenges row.
-  const { data: challenge, error: challengeError } = await supabase
-    .from("daily_challenges")
-    .upsert({ challenge_date: date }, { onConflict: "challenge_date" })
-    .select("id")
-    .single();
-
-  if (challengeError) throw challengeError;
-
-  if (existing && force) {
-    await supabase.from("daily_challenge_questions").delete().eq("challenge_id", challenge.id);
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Add them to .env.server (see file header).");
+    process.exit(1);
   }
 
-  // 5. Link questions to the challenge.
-  const allQuestionIds = [
-    ...(insertedGenerated ?? []).map((q) => q.id),
-    ...shuffledVerbal.map((q) => q.id),
-  ];
-
-  const { error: linkError } = await supabase.from("daily_challenge_questions").insert(
-    allQuestionIds.map((question_id, position) => ({
-      challenge_id: challenge.id,
-      question_id,
-      position,
-    }))
-  );
-
-  if (linkError) throw linkError;
-
-  console.log(
-    `Done. Challenge ${challenge.id} for ${date} has ${allQuestionIds.length} questions.`
-  );
+  console.log(`Seeding daily challenge for ${date}${force ? " (force re-seed)" : ""}...`);
+  const res = await fetch(`${supabaseUrl}/functions/v1/seed-daily-challenge`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${serviceRoleKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ date, force }),
+  });
+  const body = await res.json().catch(() => ({}));
+  console.log(res.status, body);
+  if (!res.ok) process.exit(1);
 }
 
 main().catch((err) => {

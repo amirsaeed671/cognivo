@@ -14,7 +14,7 @@
  * identical for every user.
  */
 
-import { createRng, type Rng } from "../lib/rng";
+import { createRng, type Rng } from "../lib/rng.ts";
 
 export type GeneratedOption = { id: string; text: string };
 

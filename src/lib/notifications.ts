@@ -1,0 +1,115 @@
+import { Platform } from "react-native";
+import * as Notifications from "expo-notifications";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+/**
+ * Streak-at-risk reminders (PRD §6.3), done with local notifications so no
+ * push server is needed: we keep the next week of evening reminders
+ * scheduled, and drop today's as soon as the challenge is completed.
+ */
+
+const REMINDER_HOUR = 20; // 8pm local
+const DAYS_AHEAD = 7;
+const CHANNEL_ID = "streak-reminders";
+const OPT_OUT_KEY = "reminders-opted-out";
+
+const supported = Platform.OS === "ios" || Platform.OS === "android";
+
+if (supported) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+/** Asks for permission (once). Returns whether reminders can be shown. */
+export async function enableReminders(): Promise<boolean> {
+  if (!supported) return false;
+  if (Platform.OS === "android") {
+    // Android 13+ won't show the permission prompt until a channel exists.
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: "Streak reminders",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  await AsyncStorage.setItem(OPT_OUT_KEY, "0").catch(() => {});
+  const existing = await Notifications.getPermissionsAsync();
+  if (existing.granted) return true;
+  if (!existing.canAskAgain) return false;
+  const requested = await Notifications.requestPermissionsAsync();
+  return requested.granted;
+}
+
+/** True when permission is granted and the player hasn't switched reminders off in Profile. */
+export async function remindersEnabled(): Promise<boolean> {
+  if (!supported) return false;
+  const optedOut = (await AsyncStorage.getItem(OPT_OUT_KEY).catch(() => null)) === "1";
+  return !optedOut && (await Notifications.getPermissionsAsync()).granted;
+}
+
+/**
+ * Picks the reminder moment for one UTC challenge day: 8pm local if that
+ * falls inside the day's window (with 30 min to spare), otherwise two hours
+ * before the UTC reset — so players far from UTC aren't reminded after the
+ * challenge has already rolled over.
+ */
+function reminderTimeFor(dayStartUtc: number): Date {
+  const dayEndUtc = dayStartUtc + 86_400_000;
+  const localStart = new Date(dayStartUtc);
+  for (let offset = 0; offset <= 1; offset++) {
+    const candidate = new Date(
+      localStart.getFullYear(),
+      localStart.getMonth(),
+      localStart.getDate() + offset,
+      REMINDER_HOUR
+    );
+    const t = candidate.getTime();
+    if (t >= dayStartUtc && t <= dayEndUtc - 30 * 60_000) return candidate;
+  }
+  return new Date(dayEndUtc - 2 * 3_600_000);
+}
+
+/** Re-schedules the next week of reminders. Safe to call on every app open. */
+export async function scheduleStreakReminders(opts: { completedToday: boolean; streak: number }) {
+  if (!(await remindersEnabled())) return;
+
+  await Notifications.cancelAllScheduledNotificationsAsync();
+
+  const now = new Date();
+  const todayStartUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+
+  let first = true;
+  for (let day = 0; day < DAYS_AHEAD; day++) {
+    if (day === 0 && opts.completedToday) continue;
+    const date = reminderTimeFor(todayStartUtc + day * 86_400_000);
+    if (date.getTime() <= now.getTime()) continue;
+
+    // Only the first upcoming reminder knows the real streak; later ones are
+    // generic since the streak may have changed by then.
+    const atRisk = first && opts.streak > 0;
+    first = false;
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: atRisk ? `Your ${opts.streak}-day streak is at risk 🔥` : "Today's challenge is waiting 🧠",
+        body: atRisk
+          ? "Two minutes of real thinking keeps it alive."
+          : "Swap a scroll for a few minutes of real thinking.",
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date,
+        channelId: CHANNEL_ID,
+      },
+    });
+  }
+}
+
+export async function disableReminders() {
+  if (!supported) return;
+  await AsyncStorage.setItem(OPT_OUT_KEY, "1").catch(() => {});
+  await Notifications.cancelAllScheduledNotificationsAsync();
+}

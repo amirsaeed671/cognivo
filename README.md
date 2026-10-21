@@ -1,56 +1,85 @@
-# Welcome to your Expo app 👋
+# Cognivo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A daily aptitude-quiz app positioned as an antidote to brain rot — see
+[aptitude-quiz-app-PRD.md](aptitude-quiz-app-PRD.md) for the product plan.
 
-## Get started
+**MVP features (PRD Phase 1):** daily challenge (same set for everyone, UTC
+reset, no replays, server-side scoring, percentile + rank), free play in
+numerical / logical / verbal (+ supporter-only quantitative), streaks with
+evening reminders, a shareable 9:16 result card, today's top-100
+leaderboard, and a one-time Supporter unlock via RevenueCat.
 
-1. Install dependencies
+## Stack
 
-   ```bash
-   npm install
+Expo SDK 57 · Expo Router · NativeWind · Supabase (anonymous auth, Postgres
+RPCs, Edge Functions) · React Query · RevenueCat · expo-notifications ·
+react-native-view-shot.
+
+## Setup
+
+### 1. Supabase
+
+1. Create a project and put its URL + anon key in `.env`:
    ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key>
    ```
+2. **Authentication → Providers → enable Anonymous sign-ins.** Every install
+   gets a guest account on first launch — no sign-up wall.
+3. Apply the migrations in `supabase/migrations/` (in timestamp order):
+   ```bash
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+   (`database-schema.sql` is a reference copy of the init migration and is
+   skipped by the CLI.)
+4. Deploy the Edge Functions:
+   ```bash
+   npx supabase functions deploy seed-daily-challenge
+   npx supabase functions deploy revenuecat-webhook --no-verify-jwt
+   ```
+5. Schedule the daily seed at 00:00 UTC (SQL editor, needs `pg_cron` +
+   `pg_net`) — see the header of `supabase/functions/seed-daily-challenge/index.ts`.
+   If the cron hasn't run, the app asks the function to seed today on demand.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+### 2. Run the app
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Expo Go covers everything except real purchases. For IAP, build a dev client:
+`npx eas-cli@latest build --profile development`.
 
-### Other setup steps
+### 3. Supporter unlock (optional)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Create a non-consumable product, attach it to a RevenueCat entitlement named
+`supporter` in the current offering, then add to `.env`:
 
-## Learn more
+```
+EXPO_PUBLIC_REVENUECAT_IOS_KEY=appl_...
+EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=goog_...
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Point a RevenueCat webhook at `.../functions/v1/revenuecat-webhook` with
+`Authorization: Bearer <secret>` and `npx supabase secrets set REVENUECAT_WEBHOOK_AUTH=<secret>`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Scripts
 
-## Join the community
+```bash
+npm run lint
+npm run typecheck
+npm run seed:daily -- --date=2026-10-22 --dry-run   # preview a day's generated questions
+npm run seed:daily -- --date=2026-10-22 [--force]   # seed via the Edge Function (needs .env.server)
+```
 
-Join our community of developers creating universal apps.
+## Layout
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/app/            routes — (tabs)/ home, play, leaderboard, profile; quiz/daily, quiz/[category]
+src/components/     QuizRunner, ShareCard/ShareSheet, ui/ primitives
+src/generators/     seeded question generators (shared with the Edge Function)
+src/lib/            supabase, auth, React Query hooks, purchases, notifications
+supabase/           migrations (schema, RPCs, verbal question bank) and Edge Functions
+```
