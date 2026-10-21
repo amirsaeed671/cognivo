@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, Text, ActivityIndicator, type ReactNode } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, Text, ActivityIndicator } from "react-native";
 import { MotiView } from "moti";
 import * as Haptics from "expo-haptics";
 

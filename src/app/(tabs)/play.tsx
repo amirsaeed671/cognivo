@@ -1,65 +1,71 @@
-import { View, Text, SafeAreaView, ScrollView } from "react-native";
+import { View, Text, ScrollView, Pressable, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { MotiView } from "moti";
-import { Button } from "../../components/ui/Button";
 
-// Placeholder — replace with a Supabase query against `profiles` and
-// `user_progress` (has today's daily_challenge been completed?) once auth
-// is wired up.
-const MOCK_USER = { streak: 7, totalXp: 240, dailyCompleted: false };
+import { CATEGORIES, colors } from "@/constants/theme";
+import { useIsSupporter } from "@/lib/supporter";
 
-export default function HomeScreen() {
+export default function PlayScreen() {
   const router = useRouter();
+  const isSupporter = useIsSupporter();
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
+    <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
       <ScrollView contentContainerClassName="px-5 pt-6 pb-10">
-        <Text className="text-ink text-2xl font-bold mb-1">Good to see you 👋</Text>
-        <Text className="text-ink/60 text-sm mb-6">Ready for today's challenge?</Text>
+        <Text className="text-ink text-2xl font-bold mb-1">Free play</Text>
+        <Text className="text-ink/60 text-sm mb-6">
+          Pick a category. Five questions per round, getting harder as you go.
+        </Text>
 
-        <View className="flex-row gap-3 mb-6">
-          <View className="flex-1 bg-reward-light rounded-2xl p-4 items-center">
-            <Ionicons name="flame" size={22} color="#8A5A00" />
-            <Text className="text-reward-dark text-xl font-bold mt-1">{MOCK_USER.streak}</Text>
-            <Text className="text-reward-dark text-xs">day streak</Text>
-          </View>
-          <View className="flex-1 bg-brand-light rounded-2xl p-4 items-center">
-            <Ionicons name="sparkles" size={22} color="#4A3AA8" />
-            <Text className="text-brand-dark text-xl font-bold mt-1">{MOCK_USER.totalXp}</Text>
-            <Text className="text-brand-dark text-xs">total XP</Text>
-          </View>
+        <View className="gap-3">
+          {CATEGORIES.map((category, i) => {
+            const locked = category.supporterOnly && !isSupporter;
+            return (
+              <MotiView
+                key={category.key}
+                from={{ opacity: 0, translateY: 12 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: "timing", duration: 250, delay: i * 60 }}
+              >
+                <Pressable
+                  onPress={() => {
+                    if (locked) {
+                      Alert.alert(
+                        `${category.title} is a Supporter category`,
+                        "Unlock it (plus card themes and a badge) with a one-time Supporter purchase.",
+                        [
+                          { text: "Not now", style: "cancel" },
+                          { text: "See Supporter", onPress: () => router.push("/profile") },
+                        ]
+                      );
+                      return;
+                    }
+                    router.push({ pathname: "/quiz/[category]", params: { category: category.key } });
+                  }}
+                  className="flex-row items-center gap-4 bg-white rounded-2xl p-4 border-2 border-b-4 border-surface-border"
+                >
+                  <View className="w-12 h-12 rounded-xl bg-brand-light items-center justify-center">
+                    <Ionicons name={category.icon} size={24} color={colors.brandDark} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-ink text-base font-semibold">{category.title}</Text>
+                    <Text className="text-ink/60 text-xs mt-0.5">{category.blurb}</Text>
+                  </View>
+                  {locked ? (
+                    <View className="flex-row items-center gap-1 bg-reward-light rounded-full px-2.5 py-1">
+                      <Ionicons name="star" size={12} color={colors.rewardDark} />
+                      <Text className="text-reward-dark text-xs font-semibold">Supporter</Text>
+                    </View>
+                  ) : (
+                    <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                  )}
+                </Pressable>
+              </MotiView>
+            );
+          })}
         </View>
-
-        <MotiView
-          from={{ opacity: 0, translateY: 12 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 300 }}
-          className="bg-brand rounded-3xl p-6 border-b-4 border-brand-dark"
-        >
-          <Text className="text-white/80 text-xs font-semibold uppercase tracking-wide mb-1">
-            Today's challenge
-          </Text>
-          <Text className="text-white text-lg font-semibold mb-4">
-            {MOCK_USER.dailyCompleted
-              ? "Completed — see you tomorrow!"
-              : "6 quick questions, mixed categories"}
-          </Text>
-          <Button
-            label={MOCK_USER.dailyCompleted ? "View result" : "Start challenge"}
-            variant="secondary"
-            onPress={() => router.push("/quiz/daily")}
-            icon={<Ionicons name="play" size={18} color="#1A1B25" />}
-          />
-        </MotiView>
-
-        <Text className="text-ink text-base font-semibold mt-8 mb-3">Or practice freely</Text>
-        <Button
-          label="Browse categories"
-          variant="secondary"
-          onPress={() => router.push("/(tabs)/play")}
-          icon={<Ionicons name="grid-outline" size={18} color="#1A1B25" />}
-        />
       </ScrollView>
     </SafeAreaView>
   );

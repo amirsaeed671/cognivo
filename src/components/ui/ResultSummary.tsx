@@ -2,18 +2,48 @@ import { View, Text } from "react-native";
 import { MotiView } from "moti";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "./Button";
+import { formatDuration } from "@/lib/date";
 
 type ResultSummaryProps = {
   score: number;
   total: number;
   xpEarned: number;
   streak: number;
+  subtitle?: string;
+  percentile?: number;
+  rank?: number;
+  timeTakenSeconds?: number | null;
+  answers?: boolean[];
   onShare: () => void;
   onContinue: () => void;
+  continueLabel?: string;
+  secondaryAction?: { label: string; onPress: () => void };
 };
 
-export function ResultSummary({ score, total, xpEarned, streak, onShare, onContinue }: ResultSummaryProps) {
-  const pct = Math.round((score / total) * 100);
+function headline(pct: number): string {
+  if (pct === 100) return "Flawless. Big brain energy 🧠";
+  if (pct >= 80) return "Sharp work!";
+  if (pct >= 60) return "Solid — your brain thanks you.";
+  if (pct >= 40) return "Good workout. Tomorrow you'll crush it.";
+  return "Every rep counts. Come back tomorrow!";
+}
+
+export function ResultSummary({
+  score,
+  total,
+  xpEarned,
+  streak,
+  subtitle,
+  percentile,
+  rank,
+  timeTakenSeconds,
+  answers,
+  onShare,
+  onContinue,
+  continueLabel = "Continue",
+  secondaryAction,
+}: ResultSummaryProps) {
+  const pct = Math.round((score / Math.max(1, total)) * 100);
 
   return (
     <View className="flex-1 items-center justify-center px-6 py-8">
@@ -29,11 +59,17 @@ export function ResultSummary({ score, total, xpEarned, streak, onShare, onConti
       <Text className="text-ink text-xl font-semibold mb-1">
         {score} out of {total} correct
       </Text>
-      <Text className="text-ink/60 text-sm mb-6 text-center">
-        Nice work — see you tomorrow for the next one.
-      </Text>
+      <Text className="text-ink/60 text-sm mb-4 text-center">{subtitle ?? headline(pct)}</Text>
 
-      <View className="flex-row gap-3 mb-10">
+      {answers && answers.length > 0 && (
+        <View className="flex-row gap-1.5 mb-5">
+          {answers.map((correct, i) => (
+            <View key={i} className={`w-6 h-6 rounded-md ${correct ? "bg-correct" : "bg-incorrect"}`} />
+          ))}
+        </View>
+      )}
+
+      <View className="flex-row flex-wrap justify-center gap-2 mb-8">
         <View className="flex-row items-center gap-1 bg-reward-light rounded-full px-4 py-2">
           <Ionicons name="flame" size={16} color="#8A5A00" />
           <Text className="text-reward-dark font-semibold text-sm">{streak} day streak</Text>
@@ -41,6 +77,21 @@ export function ResultSummary({ score, total, xpEarned, streak, onShare, onConti
         <View className="bg-brand-light rounded-full px-4 py-2">
           <Text className="text-brand-dark font-semibold text-sm">+{xpEarned} XP</Text>
         </View>
+        {percentile !== undefined && (
+          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+            <Text className="text-ink font-semibold text-sm">Beat {percentile}% of players</Text>
+          </View>
+        )}
+        {rank !== undefined && (
+          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+            <Text className="text-ink font-semibold text-sm">#{rank} today</Text>
+          </View>
+        )}
+        {timeTakenSeconds != null && (
+          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+            <Text className="text-ink font-semibold text-sm">⏱ {formatDuration(timeTakenSeconds)}</Text>
+          </View>
+        )}
       </View>
 
       <View className="w-full gap-3">
@@ -50,7 +101,10 @@ export function ResultSummary({ score, total, xpEarned, streak, onShare, onConti
           variant="secondary"
           icon={<Ionicons name="share-outline" size={18} color="#1A1B25" />}
         />
-        <Button label="Continue" onPress={onContinue} variant="primary" />
+        {secondaryAction && (
+          <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="secondary" />
+        )}
+        <Button label={continueLabel} onPress={onContinue} variant="primary" />
       </View>
     </View>
   );

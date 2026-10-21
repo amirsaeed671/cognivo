@@ -9,8 +9,8 @@
  * caller fetches those separately.
  */
 
-import { generateNumericalSeriesQuestion } from "../lib/numericalSeries";
-import { generateLogicalPatternQuestion } from "./logicalPatterns";
+import { generateNumericalSeriesQuestion } from "./numericalSeries.ts";
+import { generateLogicalPatternQuestion } from "./logicalPatterns.ts";
 
 export type ComposedQuestion =
   | ReturnType<typeof generateNumericalSeriesQuestion>

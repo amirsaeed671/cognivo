@@ -9,7 +9,7 @@
  *                      apply the same shift to a new word
  */
 
-import { createRng, type Rng } from "../lib/rng";
+import { createRng, type Rng } from "../lib/rng.ts";
 
 export type GeneratedOption = { id: string; text: string };
 
@@ -95,25 +95,44 @@ function ruleCheckers(): Record<OddOneOutRule, { test: (n: number) => boolean; l
   };
 }
 
+/**
+ * True if some other rule also splits the four numbers 3-vs-1 but singles
+ * out a different number — e.g. 4, 16, 9, 8 under "even" (9 is odd) vs.
+ * "perfect square" (8 isn't one). Such sets have two defensible answers.
+ */
+function isAmbiguous(rule: OddOneOutRule, numbers: number[], outlier: number): boolean {
+  const checkers = ruleCheckers();
+  return (Object.keys(checkers) as OddOneOutRule[]).some((other) => {
+    if (other === rule) return false;
+    const passing = numbers.filter(checkers[other].test);
+    const failing = numbers.filter((n) => !checkers[other].test(n));
+    const singleton = passing.length === 1 ? passing[0] : failing.length === 1 ? failing[0] : null;
+    return singleton !== null && singleton !== outlier;
+  });
+}
+
 function buildOddOneOut(rng: Rng, difficulty: number) {
   const rule = rng.pick<OddOneOutRule>(["multiples_of_3", "even", "perfect_square"]);
   const { test, label } = ruleCheckers()[rule];
   const ceiling = difficulty <= 2 ? 30 : 60;
 
-  const matching: number[] = [];
-  while (matching.length < 3) {
-    const n = rng.int(2, ceiling);
-    if (test(n) && !matching.includes(n)) matching.push(n);
-  }
-
+  let matching: number[] = [];
   let outlier = 0;
-  while (true) {
-    const n = rng.int(2, ceiling);
-    if (!test(n) && !matching.includes(n)) {
-      outlier = n;
-      break;
+  // Rejection-sample until the set has exactly one defensible answer.
+  do {
+    matching = [];
+    while (matching.length < 3) {
+      const n = rng.int(2, ceiling);
+      if (test(n) && !matching.includes(n)) matching.push(n);
     }
-  }
+    while (true) {
+      const n = rng.int(2, ceiling);
+      if (!test(n) && !matching.includes(n)) {
+        outlier = n;
+        break;
+      }
+    }
+  } while (isAmbiguous(rule, [...matching, outlier], outlier));
 
   const allNumbers = rng.shuffle([...matching, outlier]);
 

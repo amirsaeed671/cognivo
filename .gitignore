@@ -43,3 +43,6 @@ example
 /android
 
 .env
+
+# server-only secrets for scripts/seedDailyChallenge.ts
+.env.server
