@@ -1,24 +1,30 @@
 import { useEffect } from "react";
-import { View, Text, ScrollView, RefreshControl } from "react-native";
+import { View, Text, ScrollView, RefreshControl, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { MotiView } from "moti";
 
 import { Button } from "@/components/ui/Button";
-import { colors } from "@/constants/theme";
-import { effectiveStreak, useDailyChallenge, useProfile, useRefreshOnFocus } from "@/lib/queries";
+import { useColors } from "@/constants/theme";
+import { effectiveStreak, useDailyChallenge, useMyStats, useProfile, useRefreshOnFocus } from "@/lib/queries";
 import { formatChallengeDate, timeUntilReset, utcToday } from "@/lib/date";
 import { scheduleStreakReminders } from "@/lib/notifications";
 
 export default function HomeScreen() {
+  const colors = useColors();
   const router = useRouter();
   const profile = useProfile();
   const daily = useDailyChallenge();
+  const stats = useMyStats();
   useRefreshOnFocus(profile.refetch);
   useRefreshOnFocus(daily.refetch);
+  useRefreshOnFocus(stats.refetch);
 
   const streak = effectiveStreak(profile.data);
+  const freezes = profile.data?.streak_freezes ?? 0;
+  const minutesThisMonth = Math.round((stats.data?.seconds_this_month ?? 0) / 60);
+  const weekDays = stats.data?.this_week.days_active ?? 0;
   const result = daily.data?.result;
   const completed = Boolean(result);
   const ready = Boolean(daily.data?.challenge_id);
@@ -27,9 +33,9 @@ export default function HomeScreen() {
   // Keep the week of streak reminders in sync whenever today's status is known.
   useEffect(() => {
     if (daily.isSuccess && profile.isSuccess) {
-      scheduleStreakReminders({ completedToday: completed, streak }).catch(() => {});
+      scheduleStreakReminders({ completedToday: completed, streak, freezes }).catch(() => {});
     }
-  }, [daily.isSuccess, profile.isSuccess, completed, streak]);
+  }, [daily.isSuccess, profile.isSuccess, completed, streak, freezes]);
 
   const refreshing = profile.isRefetching || daily.isRefetching;
 
@@ -62,14 +68,22 @@ export default function HomeScreen() {
 
         <View className="flex-row gap-3 mb-6">
           <View className="flex-1 bg-reward-light rounded-2xl p-4 items-center">
-            <Ionicons name="flame" size={22} color={colors.rewardDark} />
-            <Text className="text-reward-dark text-xl font-bold mt-1">{streak}</Text>
-            <Text className="text-reward-dark text-xs">day streak</Text>
+            <Ionicons name="flame" size={22} color={colors.rewardInk} />
+            <Text className="text-reward-ink text-xl font-bold mt-1">{streak}</Text>
+            <Text className="text-reward-ink text-xs">day streak</Text>
+            {freezes > 0 && (
+              <Text
+                className="text-reward-ink text-[10px] font-semibold mt-1"
+                accessibilityLabel={`${freezes} streak freeze${freezes > 1 ? "s" : ""} banked`}
+              >
+                🧊 ×{freezes} freeze{freezes > 1 ? "s" : ""}
+              </Text>
+            )}
           </View>
           <View className="flex-1 bg-brand-light rounded-2xl p-4 items-center">
-            <Ionicons name="sparkles" size={22} color={colors.brandDark} />
-            <Text className="text-brand-dark text-xl font-bold mt-1">{profile.data?.total_xp ?? 0}</Text>
-            <Text className="text-brand-dark text-xs">total XP</Text>
+            <Ionicons name="sparkles" size={22} color={colors.brandInk} />
+            <Text className="text-brand-ink text-xl font-bold mt-1">{profile.data?.total_xp ?? 0}</Text>
+            <Text className="text-brand-ink text-xs">total XP</Text>
           </View>
         </View>
 
@@ -102,6 +116,28 @@ export default function HomeScreen() {
             </Text>
           )}
         </MotiView>
+
+        <Pressable
+          onPress={() => router.push("/stats")}
+          accessibilityRole="button"
+          accessibilityLabel={`${minutesThisMonth} minutes trained this month. Open your brain stats.`}
+          className="flex-row items-center gap-3 bg-surface-card rounded-2xl p-4 mt-6 border border-surface-border"
+        >
+          <View className="w-11 h-11 rounded-xl bg-brand-light items-center justify-center">
+            <Ionicons name="pulse" size={22} color={colors.brandInk} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-ink font-semibold">
+              {minutesThisMonth} min trained this month
+            </Text>
+            <Text className="text-ink/60 text-xs mt-0.5">
+              {minutesThisMonth > 0
+                ? `Time you didn't spend scrolling · active ${weekDays}/7 days this week`
+                : "Every session counts toward time not spent scrolling"}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
 
         <Text className="text-ink text-base font-semibold mt-8 mb-3">Or practice freely</Text>
         <Button

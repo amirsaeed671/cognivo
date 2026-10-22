@@ -15,8 +15,8 @@ type AnswerOptionProps = {
 };
 
 const STATE_STYLES: Record<OptionState, { container: string; text: string }> = {
-  idle: { container: "bg-white border-surface-border", text: "text-ink" },
-  selected: { container: "bg-brand-light border-brand", text: "text-brand-dark" },
+  idle: { container: "bg-surface-card border-surface-border", text: "text-ink" },
+  selected: { container: "bg-brand-light border-brand", text: "text-brand-ink" },
   correct: { container: "bg-correct border-correct-dark", text: "text-white" },
   incorrect: { container: "bg-incorrect border-incorrect-dark", text: "text-white" },
   "reveal-correct": { container: "bg-correct/10 border-correct", text: "text-correct-dark" },
@@ -49,6 +49,9 @@ export function AnswerOption({ text, index, state, onPress, disabled, visual }: 
         <Pressable
           onPress={onPress}
           disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={`Answer ${text}${state === "correct" || state === "reveal-correct" ? ", correct answer" : state === "incorrect" ? ", wrong" : ""}`}
+          accessibilityState={{ disabled: Boolean(disabled), selected: state !== "idle" }}
           className={`flex-row items-center justify-between rounded-2xl border-2 border-b-4 px-4 py-3.5 ${styles.container} ${isDimmed ? "opacity-50" : ""}`}
         >
           {visual ? <View className="mr-3">{visual}</View> : null}

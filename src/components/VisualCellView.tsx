@@ -31,6 +31,20 @@ function iconScale(count: number): number {
   return 0.27;
 }
 
+const DIRECTIONS = ["up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"];
+const GRID_NAMES = ["top-left", "top", "top-right", "left", "centre", "right", "bottom-left", "bottom", "bottom-right"];
+
+/** Spoken description of a tile for screen readers. */
+export function describeCell(cell: VisualCell): string {
+  if (cell.kind === "grid") {
+    return `${cell.color} dot${cell.dots.length > 1 ? "s" : ""} at ${cell.dots.map((d) => GRID_NAMES[d]).join(" and ")}`;
+  }
+  const fill = cell.filled ? "" : "outlined ";
+  if (cell.shape === "arrow") return `${cell.color} arrow pointing ${DIRECTIONS[Math.round(cell.rotation / 45) % 8]}`;
+  const rotated = cell.rotation % 360 ? ` turned ${cell.rotation}°` : "";
+  return `${cell.count} ${fill}${cell.color} ${cell.shape}${cell.count > 1 ? "s" : ""}${rotated}`;
+}
+
 /** One tile of a visual pattern question, drawn from generator data. */
 export function VisualCellView({ cell, size = 56 }: { cell: VisualCell; size?: number }) {
   const tint = PALETTE[cell.color];
@@ -39,8 +53,10 @@ export function VisualCellView({ cell, size = 56 }: { cell: VisualCell; size?: n
     const square = (size - 10) / 3;
     return (
       <View
+        accessible
+        accessibilityLabel={describeCell(cell)}
         style={{ width: size, height: size, padding: 3, gap: 2 }}
-        className="bg-white rounded-xl border-2 border-surface-border flex-row flex-wrap"
+        className="bg-surface-card rounded-xl border-2 border-surface-border flex-row flex-wrap"
       >
         {Array.from({ length: 9 }, (_, i) => (
           <View
@@ -61,8 +77,10 @@ export function VisualCellView({ cell, size = 56 }: { cell: VisualCell; size?: n
   const name = cell.filled ? ICONS[cell.shape].solid : ICONS[cell.shape].outline;
   return (
     <View
+      accessible
+      accessibilityLabel={describeCell(cell)}
       style={{ width: size, height: size }}
-      className="bg-white rounded-xl border-2 border-surface-border flex-row flex-wrap items-center justify-center content-center"
+      className="bg-surface-card rounded-xl border-2 border-surface-border flex-row flex-wrap items-center justify-center content-center"
     >
       {Array.from({ length: cell.count }, (_, i) => (
         <Ionicons
@@ -88,7 +106,7 @@ export function VisualSequence({ cells, size = 52 }: { cells: VisualCell[]; size
         style={{ width: size, height: size }}
         className="rounded-xl border-2 border-dashed border-brand items-center justify-center bg-brand-light"
       >
-        <Text className="text-brand-dark text-2xl font-bold">?</Text>
+        <Text className="text-brand-ink text-2xl font-bold">?</Text>
       </View>
     </View>
   );

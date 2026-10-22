@@ -7,9 +7,10 @@ import * as Sharing from "expo-sharing";
 
 import { ShareCard, shareCardText, type ShareCardData } from "./ShareCard";
 import { Button } from "./ui/Button";
-import { CARD_THEMES, colors, type CardThemeKey } from "@/constants/theme";
+import { CARD_THEMES, useColors, type CardThemeKey } from "@/constants/theme";
 import { useUpdateProfile } from "@/lib/queries";
 import { useHasFullAccess } from "@/lib/supporter";
+import { track } from "@/lib/analytics";
 
 type ShareSheetProps = {
   visible: boolean;
@@ -25,6 +26,7 @@ type ShareSheetProps = {
  * the Wordle-style text where file sharing isn't available (web).
  */
 export function ShareSheet({ visible, onClose, data, theme: initialTheme, isSupporter }: ShareSheetProps) {
+  const colors = useColors();
   const cardRef = useRef<View>(null);
   const [theme, setTheme] = useState<CardThemeKey>(initialTheme);
   const [busy, setBusy] = useState(false);
@@ -54,8 +56,10 @@ export function ShareSheet({ visible, onClose, data, theme: initialTheme, isSupp
           height: 1920 / pixelRatio,
         });
         await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share your result", UTI: "public.png" });
+        track("share", { kind: "image", title: data.title });
       } else {
         await Share.share({ message: shareCardText(data) });
+        track("share", { kind: "text", title: data.title });
       }
     } catch (e) {
       // Fall back to text so the share loop never dead-ends.

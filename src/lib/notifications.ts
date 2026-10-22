@@ -8,7 +8,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
  * scheduled, and drop today's as soon as the challenge is completed.
  */
 
-const REMINDER_HOUR = 20; // 8pm local
+const DEFAULT_REMINDER = { hour: 20, minute: 0 }; // 8pm local
+const REMINDER_TIME_KEY = "reminder-time";
 const DAYS_AHEAD = 7;
 const CHANNEL_ID = "streak-reminders";
 const OPT_OUT_KEY = "reminders-opted-out";
@@ -72,13 +73,45 @@ export async function remindersEnabled(): Promise<boolean> {
   return !optedOut && (await Notifications.getPermissionsAsync()).granted;
 }
 
+export type ReminderTime = { hour: number; minute: number };
+
+/** Times offered in the Profile picker. */
+export const REMINDER_PRESETS: ReminderTime[] = [
+  { hour: 7, minute: 30 },
+  { hour: 9, minute: 0 },
+  { hour: 12, minute: 30 },
+  { hour: 17, minute: 30 },
+  { hour: 20, minute: 0 },
+  { hour: 21, minute: 30 },
+];
+
+export function formatReminderTime({ hour, minute }: ReminderTime): string {
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
+}
+
+export async function getReminderTime(): Promise<ReminderTime> {
+  try {
+    const raw = await AsyncStorage.getItem(REMINDER_TIME_KEY);
+    if (raw) {
+      const [hour, minute] = raw.split(":").map(Number);
+      if (hour >= 0 && hour < 24 && minute >= 0 && minute < 60) return { hour, minute };
+    }
+  } catch {}
+  return DEFAULT_REMINDER;
+}
+
+export async function setReminderTime(time: ReminderTime): Promise<void> {
+  await AsyncStorage.setItem(REMINDER_TIME_KEY, `${time.hour}:${time.minute}`).catch(() => {});
+}
+
 /**
- * Picks the reminder moment for one UTC challenge day: 8pm local if that
- * falls inside the day's window (with 30 min to spare), otherwise two hours
- * before the UTC reset — so players far from UTC aren't reminded after the
- * challenge has already rolled over.
+ * Picks the reminder moment for one UTC challenge day: the player's chosen
+ * local time if it falls inside the day's window (with 30 min to spare),
+ * otherwise two hours before the UTC reset — so players far from UTC aren't
+ * reminded after the challenge has already rolled over.
  */
-function reminderTimeFor(dayStartUtc: number): Date {
+function reminderTimeFor(dayStartUtc: number, time: ReminderTime): Date {
   const dayEndUtc = dayStartUtc + 86_400_000;
   const localStart = new Date(dayStartUtc);
   for (let offset = 0; offset <= 1; offset++) {
@@ -86,7 +119,8 @@ function reminderTimeFor(dayStartUtc: number): Date {
       localStart.getFullYear(),
       localStart.getMonth(),
       localStart.getDate() + offset,
-      REMINDER_HOUR
+      time.hour,
+      time.minute
     );
     const t = candidate.getTime();
     if (t >= dayStartUtc && t <= dayEndUtc - 30 * 60_000) return candidate;
@@ -95,9 +129,14 @@ function reminderTimeFor(dayStartUtc: number): Date {
 }
 
 /** Re-schedules the next week of reminders. Safe to call on every app open. */
-export async function scheduleStreakReminders(opts: { completedToday: boolean; streak: number }) {
+export async function scheduleStreakReminders(opts: {
+  completedToday: boolean;
+  streak: number;
+  freezes?: number;
+}) {
   if (!(await remindersEnabled())) return;
   const Notifications = (await loadNotifications())!;
+  const time = await getReminderTime();
 
   await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -107,18 +146,19 @@ export async function scheduleStreakReminders(opts: { completedToday: boolean; s
   let first = true;
   for (let day = 0; day < DAYS_AHEAD; day++) {
     if (day === 0 && opts.completedToday) continue;
-    const date = reminderTimeFor(todayStartUtc + day * 86_400_000);
+    const date = reminderTimeFor(todayStartUtc + day * 86_400_000, time);
     if (date.getTime() <= now.getTime()) continue;
 
     // Only the first upcoming reminder knows the real streak; later ones are
     // generic since the streak may have changed by then.
-    const atRisk = first && opts.streak > 0;
+    const withStreak = first && opts.streak > 0;
     first = false;
+    const freezeNote = opts.freezes ? ` (${opts.freezes} 🧊 freeze${opts.freezes > 1 ? "s" : ""} banked)` : "";
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: atRisk ? `Your ${opts.streak}-day streak is at risk 🔥` : "Today's challenge is waiting 🧠",
-        body: atRisk
-          ? "Two minutes of real thinking keeps it alive."
+        title: withStreak ? `🔥 ${opts.streak}-day streak — keep it going` : "Today's challenge is waiting 🧠",
+        body: withStreak
+          ? `Two minutes of real thinking keeps your streak alive${freezeNote}.`
           : "Swap a scroll for a few minutes of real thinking.",
       },
       trigger: {

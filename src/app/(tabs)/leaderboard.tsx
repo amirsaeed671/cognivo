@@ -2,7 +2,7 @@ import { View, Text, FlatList, RefreshControl, ActivityIndicator } from "react-n
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-import { colors } from "@/constants/theme";
+import { useColors } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useDailyChallenge, useLeaderboard, useRefreshOnFocus } from "@/lib/queries";
 import { formatDuration, timeUntilReset } from "@/lib/date";
@@ -10,6 +10,7 @@ import { formatDuration, timeUntilReset } from "@/lib/date";
 const MEDAL_COLORS: Record<number, string> = { 1: "#FFB100", 2: "#B0B4C1", 3: "#C97D3A" };
 
 export default function LeaderboardScreen() {
+  const colors = useColors();
   const { userId } = useAuth();
   const leaderboard = useLeaderboard();
   const daily = useDailyChallenge();
@@ -27,9 +28,9 @@ export default function LeaderboardScreen() {
 
       {myResult && !iAmListed && (
         <View className="mx-5 mb-3 flex-row items-center gap-3 bg-brand-light rounded-2xl p-4">
-          <Text className="text-brand-dark font-bold">#{myResult.rank}</Text>
-          <Text className="flex-1 text-brand-dark font-medium">Your result</Text>
-          <Text className="text-brand-dark font-bold">
+          <Text className="text-brand-ink font-bold">#{myResult.rank}</Text>
+          <Text className="flex-1 text-brand-ink font-medium">Your result</Text>
+          <Text className="text-brand-ink font-bold">
             {myResult.score}/{myResult.total}
           </Text>
         </View>
@@ -60,7 +61,7 @@ export default function LeaderboardScreen() {
             const isMe = item.user_id === userId;
             return (
               <View
-                className={`flex-row items-center gap-3 bg-white rounded-2xl p-4 border ${
+                className={`flex-row items-center gap-3 bg-surface-card rounded-2xl p-4 border ${
                   isMe ? "border-brand border-2" : "border-surface-border"
                 }`}
               >
@@ -79,7 +80,7 @@ export default function LeaderboardScreen() {
                   {item.is_supporter && <Ionicons name="star" size={13} color={colors.reward} />}
                 </View>
                 <Text className="text-ink/60 text-xs mr-2">{formatDuration(item.time_taken_seconds)}</Text>
-                <Text className="text-brand-dark font-bold">
+                <Text className="text-brand-ink font-bold">
                   {item.score}/{item.total_questions}
                 </Text>
               </View>

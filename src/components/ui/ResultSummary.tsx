@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { View, Text } from "react-native";
 import { MotiView } from "moti";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "./Button";
 import { formatDuration } from "@/lib/date";
+import { useColors } from "@/constants/theme";
 
 type ResultSummaryProps = {
   score: number;
@@ -17,7 +19,7 @@ type ResultSummaryProps = {
   onShare: () => void;
   onContinue: () => void;
   continueLabel?: string;
-  secondaryAction?: { label: string; onPress: () => void };
+  secondaryActions?: { label: string; onPress: () => void; icon?: ReactNode }[];
 };
 
 function headline(pct: number): string {
@@ -41,8 +43,9 @@ export function ResultSummary({
   onShare,
   onContinue,
   continueLabel = "Continue",
-  secondaryAction,
+  secondaryActions = [],
 }: ResultSummaryProps) {
+  const colors = useColors();
   const pct = Math.round((score / Math.max(1, total)) * 100);
 
   return (
@@ -71,24 +74,24 @@ export function ResultSummary({
 
       <View className="flex-row flex-wrap justify-center gap-2 mb-8">
         <View className="flex-row items-center gap-1 bg-reward-light rounded-full px-4 py-2">
-          <Ionicons name="flame" size={16} color="#8A5A00" />
-          <Text className="text-reward-dark font-semibold text-sm">{streak} day streak</Text>
+          <Ionicons name="flame" size={16} color={colors.rewardInk} />
+          <Text className="text-reward-ink font-semibold text-sm">{streak} day streak</Text>
         </View>
         <View className="bg-brand-light rounded-full px-4 py-2">
-          <Text className="text-brand-dark font-semibold text-sm">+{xpEarned} XP</Text>
+          <Text className="text-brand-ink font-semibold text-sm">+{xpEarned} XP</Text>
         </View>
         {percentile !== undefined && (
-          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+          <View className="bg-surface-card border border-surface-border rounded-full px-4 py-2">
             <Text className="text-ink font-semibold text-sm">Beat {percentile}% of players</Text>
           </View>
         )}
         {rank !== undefined && (
-          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+          <View className="bg-surface-card border border-surface-border rounded-full px-4 py-2">
             <Text className="text-ink font-semibold text-sm">#{rank} today</Text>
           </View>
         )}
         {timeTakenSeconds != null && (
-          <View className="bg-white border border-surface-border rounded-full px-4 py-2">
+          <View className="bg-surface-card border border-surface-border rounded-full px-4 py-2">
             <Text className="text-ink font-semibold text-sm">⏱ {formatDuration(timeTakenSeconds)}</Text>
           </View>
         )}
@@ -99,11 +102,11 @@ export function ResultSummary({
           label="Share result"
           onPress={onShare}
           variant="secondary"
-          icon={<Ionicons name="share-outline" size={18} color="#1A1B25" />}
+          icon={<Ionicons name="share-outline" size={18} color={colors.ink} />}
         />
-        {secondaryAction && (
-          <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="secondary" />
-        )}
+        {secondaryActions.map((a) => (
+          <Button key={a.label} label={a.label} onPress={a.onPress} variant="secondary" icon={a.icon} />
+        ))}
         <Button label={continueLabel} onPress={onContinue} variant="primary" />
       </View>
     </View>

@@ -3,10 +3,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { Button } from "./Button";
-import { colors } from "@/constants/theme";
+import { useColors } from "@/constants/theme";
 
 /** Full-screen spinner. */
 export function LoadingScreen({ label }: { label?: string }) {
+  const colors = useColors();
   return (
     <SafeAreaView className="flex-1 bg-surface items-center justify-center">
       <ActivityIndicator size="large" color={colors.brand} />
@@ -33,11 +34,12 @@ export function MessageScreen({
   secondaryLabel?: string;
   onSecondary?: () => void;
 }) {
+  const colors = useColors();
   return (
     <SafeAreaView className="flex-1 bg-surface">
       <View className="flex-1 items-center justify-center px-8">
         <View className="w-16 h-16 rounded-full bg-brand-light items-center justify-center mb-4">
-          <Ionicons name={icon} size={30} color={colors.brandDark} />
+          <Ionicons name={icon} size={30} color={colors.brandInk} />
         </View>
         <Text className="text-ink text-xl font-bold text-center mb-2">{title}</Text>
         {body ? <Text className="text-ink/60 text-sm text-center leading-5 mb-6">{body}</Text> : null}

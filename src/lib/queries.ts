@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
 import { supabase } from "./supabase";
 import { useUserId } from "./auth";
-import { utcToday, utcYesterday } from "./date";
+import { utcDaysAgo, utcToday } from "./date";
 import type {
   Category,
   DailyChallenge,
   DailyResult,
   FreePlayResult,
   LeaderboardRow,
+  MyStats,
   Profile,
   Question,
 } from "./types";
@@ -18,6 +19,7 @@ export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,
   daily: (date: string) => ["daily", date] as const,
   leaderboard: (date: string) => ["leaderboard", date] as const,
+  stats: (userId: string) => ["stats", userId] as const,
 };
 
 /**
@@ -38,10 +40,13 @@ export function useRefreshOnFocus(refetch: () => unknown) {
   );
 }
 
-/** Streaks are stored as of the last completed day; if that's older than yesterday the streak is already broken. */
+/**
+ * Streaks are stored as of the last completed day. It's still alive if that
+ * was yesterday, or further back but within what banked freezes can cover.
+ */
 export function effectiveStreak(profile: Profile | undefined): number {
   if (!profile?.last_active_date) return 0;
-  return profile.last_active_date >= utcYesterday() ? profile.streak_count : 0;
+  return profile.last_active_date >= utcDaysAgo(1 + (profile.streak_freezes ?? 0)) ? profile.streak_count : 0;
 }
 
 export function useProfile() {
@@ -52,7 +57,7 @@ export function useProfile() {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "id, username, avatar_url, streak_count, longest_streak, last_active_date, total_xp, is_supporter, card_theme"
+          "id, username, avatar_url, streak_count, longest_streak, last_active_date, total_xp, is_supporter, card_theme, streak_freezes"
         )
         .eq("id", userId)
         .single();
@@ -78,6 +83,7 @@ export function useUpdateProfile() {
       // Show the change everywhere immediately, then confirm with the server.
       queryClient.setQueryData<Profile>(queryKeys.profile(userId), (old) => (old ? { ...old, ...patch } : old));
       queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.stats(userId) });
     },
   });
 }
@@ -182,10 +188,12 @@ export function useSubmitDailyChallenge() {
               longest_streak: Math.max(old.longest_streak, result.streak ?? 0),
               last_active_date: date,
               total_xp: result.total_xp ?? old.total_xp,
+              streak_freezes: result.freezes ?? old.streak_freezes,
             }
           : old
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.stats(userId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.daily(date) });
       queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard(date) });
     },
@@ -216,6 +224,19 @@ export function useSubmitFreePlay() {
         old ? { ...old, total_xp: result.total_xp } : old
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.stats(userId) });
+    },
+  });
+}
+
+export function useMyStats() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: queryKeys.stats(userId),
+    queryFn: async (): Promise<MyStats> => {
+      const { data, error } = await supabase.rpc("get_my_stats");
+      if (error) throw error;
+      return data as MyStats;
     },
   });
 }
@@ -248,4 +269,17 @@ export function recordQuestionShown(questionId: string, correct: boolean) {
     .then(({ error }) => {
       if (error) console.warn("record_question_shown failed", error.message);
     });
+}
+
+export type ReportReason = "wrong_answer" | "ambiguous" | "typo" | "too_easy" | "other";
+
+/** Flags a question for review. Generated questions have no row, so the full question is snapshotted. */
+export async function reportQuestion(question: Question, reason: ReportReason) {
+  const { error } = await supabase.rpc("report_question", {
+    p_question_id: question.id ?? null,
+    p_snapshot: question,
+    p_reason: reason,
+    p_note: null,
+  });
+  if (error) throw error;
 }

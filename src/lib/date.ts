@@ -7,7 +7,11 @@ export function utcToday(): string {
 }
 
 export function utcYesterday(): string {
-  return new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  return utcDaysAgo(1);
+}
+
+export function utcDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** "Tue, Oct 21" for a YYYY-MM-DD string, rendered without timezone drift. */

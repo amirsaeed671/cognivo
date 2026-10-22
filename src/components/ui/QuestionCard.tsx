@@ -13,7 +13,7 @@ type QuestionCardProps = {
 
 export function QuestionCard({ prompt, currentIndex, total, streak, xp, children }: QuestionCardProps) {
   return (
-    <View className="bg-white rounded-2xl p-5 border border-surface-border">
+    <View className="bg-surface-card rounded-2xl p-5 border border-surface-border">
       <QuestionProgress currentIndex={currentIndex} total={total} streak={streak} xp={xp} />
       <Text className="text-ink text-lg font-medium leading-6">{prompt}</Text>
       {children}

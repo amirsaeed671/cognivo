@@ -2,25 +2,34 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
 import ConfettiCannon from "react-native-confetti-cannon";
 
 import { QuizRunner } from "@/components/QuizRunner";
 import { ShareSheet } from "@/components/ShareSheet";
 import { ResultSummary } from "@/components/ui/ResultSummary";
 import { LoadingScreen, MessageScreen } from "@/components/ui/ScreenState";
-import { CARD_THEMES, categoryInfo, type CardThemeKey } from "@/constants/theme";
+import { CARD_THEMES, categoryInfo, useColors, type CardThemeKey } from "@/constants/theme";
 import { useUserId } from "@/lib/auth";
-import { loadFreePlayQuestions } from "@/lib/freePlay";
+import { isGeneratedCategory, loadFreePlayRound } from "@/lib/freePlay";
+import { recordRound } from "@/lib/adaptive";
+import { recordAnswer } from "@/lib/mistakes";
+import { shareChallenge } from "@/lib/challenge";
+import { track } from "@/lib/analytics";
 import { effectiveStreak, recordQuestionShown, useProfile, useSubmitFreePlay } from "@/lib/queries";
 import { useHasFullAccess, useIsSupporter } from "@/lib/supporter";
 import type { AnswerRecord } from "@/lib/types";
+
+type Finished = { answers: AnswerRecord[]; levelNote?: string };
 
 export default function FreePlayScreen() {
   const { category: rawCategory } = useLocalSearchParams<{ category: string }>();
   const info = categoryInfo(rawCategory ?? "");
   const router = useRouter();
+  const colors = useColors();
   const userId = useUserId();
+  const queryClient = useQueryClient();
   const profile = useProfile();
   const isSupporter = useIsSupporter();
   const hasFullAccess = useHasFullAccess();
@@ -28,21 +37,22 @@ export default function FreePlayScreen() {
   const confettiRef = useRef<ConfettiCannon>(null);
 
   // Bumped by "Play again" to load a fresh round.
-  const [round, setRound] = useState(0);
-  const [finished, setFinished] = useState<{ answers: AnswerRecord[] } | null>(null);
+  const [roundNumber, setRoundNumber] = useState(0);
+  const [finished, setFinished] = useState<Finished | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
 
-  const questions = useQuery({
-    queryKey: ["free-play", info?.key, round],
+  const round = useQuery({
+    queryKey: ["free-play", info?.key, roundNumber],
     enabled: Boolean(info),
     staleTime: Infinity,
     gcTime: 0,
-    queryFn: () => loadFreePlayQuestions(userId, info!.key),
+    queryFn: () => loadFreePlayRound(userId, info!.key),
   });
 
   if (!info) {
     return <MessageScreen title="Unknown category" actionLabel="Back" onAction={() => router.back()} />;
   }
+  const isReview = info.key === "review";
   if (info.supporterOnly && !hasFullAccess) {
     return (
       <MessageScreen
@@ -54,20 +64,28 @@ export default function FreePlayScreen() {
       />
     );
   }
-  if (questions.isLoading) return <LoadingScreen label="Generating your round…" />;
-  if (questions.isError || !questions.data) {
+  if (round.isLoading) return <LoadingScreen label="Generating your round…" />;
+  if (round.isError || !round.data) {
     return (
       <MessageScreen
         icon="cloud-offline"
         title="Couldn't load questions"
-        body={(questions.error as Error | null)?.message}
+        body={(round.error as Error | null)?.message}
         actionLabel="Try again"
-        onAction={() => questions.refetch()}
+        onAction={() => round.refetch()}
       />
     );
   }
-  if (questions.data.length === 0) {
-    return (
+  if (round.data.questions.length === 0) {
+    return isReview ? (
+      <MessageScreen
+        icon="checkmark-done-circle"
+        title="Nothing to review"
+        body="No missed questions are due right now. Wrong answers come back here after a day, then 3 days, then a week — until they stick."
+        actionLabel="Back"
+        onAction={() => router.back()}
+      />
+    ) : (
       <MessageScreen
         icon="library"
         title="No questions yet"
@@ -78,11 +96,15 @@ export default function FreePlayScreen() {
     );
   }
 
+  const { questions, seed, level } = round.data;
+  const title = isReview ? info.title : `${info.title}${level ? ` · Level ${level}` : ""}`;
+
   if (finished) {
     const score = finished.answers.filter((a) => a.correct).length;
     const total = finished.answers.length;
     const streak = submit.data?.streak ?? effectiveStreak(profile.data);
     const theme = (profile.data?.card_theme ?? "classic") as CardThemeKey;
+    const canChallenge = seed && level && isGeneratedCategory(info.key);
     return (
       <SafeAreaView className="flex-1 bg-surface">
         <ResultSummary
@@ -91,15 +113,36 @@ export default function FreePlayScreen() {
           xpEarned={submit.data?.xp_earned ?? score * 10}
           streak={streak}
           answers={finished.answers.map((a) => a.correct)}
-          subtitle={submit.isError ? "Couldn't save this round — XP wasn't added." : undefined}
+          subtitle={submit.isError ? "Couldn't save this round — XP wasn't added." : finished.levelNote}
           onShare={() => setShareOpen(true)}
-          continueLabel="Play again"
+          continueLabel={isReview ? "Done" : "Play again"}
           onContinue={() => {
+            if (isReview) return router.back();
             setFinished(null);
             submit.reset();
-            setRound((r) => r + 1);
+            setRoundNumber((r) => r + 1);
           }}
-          secondaryAction={{ label: "Back to categories", onPress: () => router.back() }}
+          secondaryActions={[
+            ...(canChallenge
+              ? [
+                  {
+                    label: "Challenge a friend",
+                    icon: <Ionicons name="people" size={18} color={colors.ink} />,
+                    onPress: () =>
+                      shareChallenge({
+                        category: info.key as Parameters<typeof shareChallenge>[0]["category"],
+                        seed: seed!,
+                        level: level!,
+                        score,
+                        total,
+                        name: profile.data?.username ?? "A friend",
+                        title: info.title,
+                      }).catch(() => {}),
+                  },
+                ]
+              : []),
+            ...(isReview ? [] : [{ label: "Back to categories", onPress: () => router.back() }]),
+          ]}
         />
         <ShareSheet
           visible={shareOpen}
@@ -107,7 +150,7 @@ export default function FreePlayScreen() {
           isSupporter={isSupporter}
           theme={theme in CARD_THEMES ? theme : "classic"}
           data={{
-            title: `${info.title} practice`,
+            title: isReview ? "Mistake review" : `${info.title} practice`,
             score,
             total,
             streak,
@@ -124,16 +167,25 @@ export default function FreePlayScreen() {
 
   return (
     <QuizRunner
-      key={round}
-      title={`${info.title} practice`}
-      questions={questions.data}
+      key={roundNumber}
+      title={title}
+      questions={questions}
       streak={effectiveStreak(profile.data)}
       onAnswer={(q, _optionId, correct) => {
         if (q.id) recordQuestionShown(q.id, correct);
+        // Free play saves misses; in review mode this moves questions between boxes.
+        recordAnswer(userId, q, correct).catch(() => {});
       }}
-      onFinish={(answers, elapsedSeconds) => {
+      onFinish={async (answers, elapsedSeconds) => {
         const score = answers.filter((a) => a.correct).length;
-        setFinished({ answers });
+        let levelNote: string | undefined;
+        if (!isReview && isGeneratedCategory(info.key)) {
+          const { level: next, change } = await recordRound(userId, info.key, score, answers.length);
+          if (change > 0) levelNote = `Level up! ${info.title} is now level ${next} ⬆️`;
+          else if (change < 0) levelNote = `Eased to level ${next} — rebuild and climb back up.`;
+        }
+        setFinished({ answers, levelNote });
+        queryClient.invalidateQueries({ queryKey: ["mistake-counts"] });
         if (score >= Math.ceil(answers.length * 0.6)) {
           setTimeout(() => confettiRef.current?.start(), 300);
         }
@@ -142,6 +194,12 @@ export default function FreePlayScreen() {
           score,
           total: answers.length,
           timeTakenSeconds: elapsedSeconds,
+        });
+        track(isReview ? "review_complete" : "free_play_complete", {
+          category: info.key,
+          score,
+          total: answers.length,
+          level: level ?? null,
         });
       }}
       onClose={() => router.back()}
