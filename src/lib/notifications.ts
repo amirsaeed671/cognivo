@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
@@ -13,22 +13,42 @@ const DAYS_AHEAD = 7;
 const CHANNEL_ID = "streak-reminders";
 const OPT_OUT_KEY = "reminders-opted-out";
 
-const supported = Platform.OS === "ios" || Platform.OS === "android";
+// Since SDK 53, merely importing expo-notifications inside Expo Go on
+// Android throws, so the module is loaded lazily and skipped there.
+// Reminders work in development/production builds and in Expo Go on iOS.
+const inExpoGoAndroid =
+  Platform.OS === "android" && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-if (supported) {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
+export const remindersSupported = (Platform.OS === "ios" || Platform.OS === "android") && !inExpoGoAndroid;
+
+type NotificationsModule = typeof import("expo-notifications");
+let loaded: Promise<NotificationsModule | null> | null = null;
+
+function loadNotifications(): Promise<NotificationsModule | null> {
+  if (!remindersSupported) return Promise.resolve(null);
+  loaded ??= import("expo-notifications").then((Notifications) => {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      }),
+    });
+    return Notifications;
   });
+  return loaded;
+}
+
+/** Registers the foreground handler early. Safe to call anywhere. */
+export function initNotifications() {
+  loadNotifications().catch(() => {});
 }
 
 /** Asks for permission (once). Returns whether reminders can be shown. */
 export async function enableReminders(): Promise<boolean> {
-  if (!supported) return false;
+  const Notifications = await loadNotifications();
+  if (!Notifications) return false;
   if (Platform.OS === "android") {
     // Android 13+ won't show the permission prompt until a channel exists.
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
@@ -46,7 +66,8 @@ export async function enableReminders(): Promise<boolean> {
 
 /** True when permission is granted and the player hasn't switched reminders off in Profile. */
 export async function remindersEnabled(): Promise<boolean> {
-  if (!supported) return false;
+  const Notifications = await loadNotifications();
+  if (!Notifications) return false;
   const optedOut = (await AsyncStorage.getItem(OPT_OUT_KEY).catch(() => null)) === "1";
   return !optedOut && (await Notifications.getPermissionsAsync()).granted;
 }
@@ -76,6 +97,7 @@ function reminderTimeFor(dayStartUtc: number): Date {
 /** Re-schedules the next week of reminders. Safe to call on every app open. */
 export async function scheduleStreakReminders(opts: { completedToday: boolean; streak: number }) {
   if (!(await remindersEnabled())) return;
+  const Notifications = (await loadNotifications())!;
 
   await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -109,7 +131,8 @@ export async function scheduleStreakReminders(opts: { completedToday: boolean; s
 }
 
 export async function disableReminders() {
-  if (!supported) return;
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
   await AsyncStorage.setItem(OPT_OUT_KEY, "1").catch(() => {});
   await Notifications.cancelAllScheduledNotificationsAsync();
 }

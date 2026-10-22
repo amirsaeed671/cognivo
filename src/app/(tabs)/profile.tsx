@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { effectiveStreak, useProfile, useUpdateProfile } from "@/lib/queries";
 import { purchasesAvailable } from "@/lib/purchases";
 import { useBuySupporter, useIsSupporter, useSupporterPackage } from "@/lib/supporter";
-import { disableReminders, enableReminders, remindersEnabled } from "@/lib/notifications";
+import { disableReminders, enableReminders, remindersEnabled, remindersSupported } from "@/lib/notifications";
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
@@ -160,7 +160,7 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {Platform.OS !== "web" && (
+        {remindersSupported && (
           <View className="flex-row items-center bg-white rounded-2xl p-4 border border-surface-border mb-6">
             <Ionicons name="notifications-outline" size={20} color={colors.ink} />
             <View className="flex-1 ml-3">
