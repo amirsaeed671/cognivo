@@ -1,4 +1,6 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
 import { supabase } from "./supabase";
 import { useUserId } from "./auth";
 import { utcToday, utcYesterday } from "./date";
@@ -17,6 +19,24 @@ export const queryKeys = {
   daily: (date: string) => ["daily", date] as const,
   leaderboard: (date: string) => ["leaderboard", date] as const,
 };
+
+/**
+ * Refetches when a tab regains focus. Tab screens stay mounted (and may be
+ * frozen while hidden on native), so without this a screen can keep showing
+ * data from before you played. Skips the first focus, which mount covers.
+ */
+export function useRefreshOnFocus(refetch: () => unknown) {
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refetch();
+    }, [refetch])
+  );
+}
 
 /** Streaks are stored as of the last completed day; if that's older than yesterday the streak is already broken. */
 export function effectiveStreak(profile: Profile | undefined): number {
@@ -54,8 +74,49 @@ export function useUpdateProfile() {
         throw error;
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) }),
+    onSuccess: (_data, patch) => {
+      // Show the change everywhere immediately, then confirm with the server.
+      queryClient.setQueryData<Profile>(queryKeys.profile(userId), (old) => (old ? { ...old, ...patch } : old));
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
+    },
   });
+}
+
+export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,20}$/;
+
+export type UsernameStatus = "unchanged" | "invalid" | "checking" | "available" | "taken" | "unknown";
+
+/**
+ * Live validation for the username editor: format first, then a debounced
+ * server check. Uniqueness is case-insensitive ("Amir" and "amir" clash);
+ * the database enforces the same rule, so this is only for instant feedback.
+ */
+export function useUsernameStatus(draft: string, current: string | undefined): UsernameStatus {
+  const name = draft.trim();
+  const [debounced, setDebounced] = useState(name);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(name), 350);
+    return () => clearTimeout(t);
+  }, [name]);
+
+  const valid = USERNAME_PATTERN.test(name);
+  const changed = name !== current;
+  const check = useQuery({
+    queryKey: ["username-available", debounced.toLowerCase()],
+    enabled: valid && changed && debounced === name,
+    staleTime: 10_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("is_username_available", { p_username: debounced });
+      if (error) throw error;
+      return data as boolean;
+    },
+  });
+
+  if (!changed) return "unchanged";
+  if (!valid) return "invalid";
+  if (debounced !== name || check.isPending) return check.isError ? "unknown" : "checking";
+  if (check.isError) return "unknown";
+  return check.data ? "available" : "taken";
 }
 
 async function fetchDailyChallenge(date: string): Promise<DailyChallenge> {
@@ -108,8 +169,22 @@ export function useSubmitDailyChallenge() {
       if (error) throw error;
       return data as DailyResult;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       const date = utcToday();
+      // Write the result straight into the cache so Home and Profile update
+      // the moment the quiz ends, without waiting for a refetch.
+      queryClient.setQueryData<DailyChallenge>(queryKeys.daily(date), (old) => (old ? { ...old, result } : old));
+      queryClient.setQueryData<Profile>(queryKeys.profile(userId), (old) =>
+        old
+          ? {
+              ...old,
+              streak_count: result.streak ?? old.streak_count,
+              longest_streak: Math.max(old.longest_streak, result.streak ?? 0),
+              last_active_date: date,
+              total_xp: result.total_xp ?? old.total_xp,
+            }
+          : old
+      );
       queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.daily(date) });
       queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard(date) });
@@ -136,7 +211,12 @@ export function useSubmitFreePlay() {
       if (error) throw error;
       return data as FreePlayResult;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) }),
+    onSuccess: (result) => {
+      queryClient.setQueryData<Profile>(queryKeys.profile(userId), (old) =>
+        old ? { ...old, total_xp: result.total_xp } : old
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) });
+    },
   });
 }
 

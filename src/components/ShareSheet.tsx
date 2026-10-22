@@ -9,6 +9,7 @@ import { ShareCard, shareCardText, type ShareCardData } from "./ShareCard";
 import { Button } from "./ui/Button";
 import { CARD_THEMES, colors, type CardThemeKey } from "@/constants/theme";
 import { useUpdateProfile } from "@/lib/queries";
+import { useHasFullAccess } from "@/lib/supporter";
 
 type ShareSheetProps = {
   visible: boolean;
@@ -28,9 +29,10 @@ export function ShareSheet({ visible, onClose, data, theme: initialTheme, isSupp
   const [theme, setTheme] = useState<CardThemeKey>(initialTheme);
   const [busy, setBusy] = useState(false);
   const updateProfile = useUpdateProfile();
+  const themesUnlocked = useHasFullAccess() || isSupporter;
 
   const pickTheme = (key: CardThemeKey) => {
-    if (key !== "classic" && !isSupporter) {
+    if (key !== "classic" && !themesUnlocked) {
       Alert.alert("Supporter theme", "Unlock all card themes with Supporter on your Profile tab.");
       return;
     }
@@ -80,7 +82,7 @@ export function ShareSheet({ visible, onClose, data, theme: initialTheme, isSupp
 
         <View className="flex-row justify-center gap-3 mb-4">
           {(Object.keys(CARD_THEMES) as CardThemeKey[]).map((key) => {
-            const locked = key !== "classic" && !isSupporter;
+            const locked = key !== "classic" && !themesUnlocked;
             return (
               <Pressable
                 key={key}

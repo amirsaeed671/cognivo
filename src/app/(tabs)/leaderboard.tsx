@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { colors } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
-import { useDailyChallenge, useLeaderboard } from "@/lib/queries";
+import { useDailyChallenge, useLeaderboard, useRefreshOnFocus } from "@/lib/queries";
 import { formatDuration, timeUntilReset } from "@/lib/date";
 
 const MEDAL_COLORS: Record<number, string> = { 1: "#FFB100", 2: "#B0B4C1", 3: "#C97D3A" };
@@ -13,6 +13,7 @@ export default function LeaderboardScreen() {
   const { userId } = useAuth();
   const leaderboard = useLeaderboard();
   const daily = useDailyChallenge();
+  useRefreshOnFocus(leaderboard.refetch);
   const rows = leaderboard.data ?? [];
   const myResult = daily.data?.result;
   const iAmListed = rows.some((r) => r.user_id === userId);

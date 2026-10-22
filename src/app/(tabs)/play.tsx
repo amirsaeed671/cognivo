@@ -5,11 +5,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { MotiView } from "moti";
 
 import { CATEGORIES, colors } from "@/constants/theme";
-import { useIsSupporter } from "@/lib/supporter";
+import { useHasFullAccess } from "@/lib/supporter";
 
 export default function PlayScreen() {
   const router = useRouter();
-  const isSupporter = useIsSupporter();
+  const hasFullAccess = useHasFullAccess();
 
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
@@ -21,7 +21,7 @@ export default function PlayScreen() {
 
         <View className="gap-3">
           {CATEGORIES.map((category, i) => {
-            const locked = category.supporterOnly && !isSupporter;
+            const locked = category.supporterOnly && !hasFullAccess;
             return (
               <MotiView
                 key={category.key}

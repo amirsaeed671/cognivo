@@ -18,18 +18,21 @@ export type ComposedQuestion =
 
 /**
  * Returns 6 generated questions for the given date: 3 numerical + 3
- * logical, difficulty ramping 1 → 3 across each set so the challenge gets
- * slightly harder as it goes.
+ * logical, difficulty ramping 3 → 5 across each set so the challenge gets
+ * harder as it goes.
  *
  * Seeded from the date string alone (not the user), so every user gets the
  * identical set of generated questions on a given day.
  */
+/** Moderate → hard: the daily set should feel like a real workout. */
+const DAILY_DIFFICULTIES = [3, 4, 5];
+
 export function composeDailyGeneratedQuestions(dateStr: string): ComposedQuestion[] {
-  const numerical = [1, 2, 3].map((difficulty, i) =>
+  const numerical = DAILY_DIFFICULTIES.map((difficulty, i) =>
     generateNumericalSeriesQuestion(`${dateStr}-numerical-${i}`, difficulty)
   );
 
-  const logical = [1, 2, 3].map((difficulty, i) =>
+  const logical = DAILY_DIFFICULTIES.map((difficulty, i) =>
     generateLogicalPatternQuestion(`${dateStr}-logical-${i}`, difficulty)
   );
 

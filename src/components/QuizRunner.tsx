@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { QuestionCard } from "@/components/ui/QuestionCard";
 import { AnswerOption, type OptionState } from "@/components/ui/AnswerOption";
 import { Button } from "@/components/ui/Button";
+import { VisualCellView, VisualSequence } from "@/components/VisualCellView";
 import { colors } from "@/constants/theme";
 import type { AnswerRecord, Question } from "@/lib/types";
 
@@ -86,7 +87,9 @@ export function QuizRunner({ title, questions, streak, onAnswer, onFinish, onClo
           total={questions.length}
           streak={streak}
           xp={score * 10}
-        />
+        >
+          {current.visual ? <VisualSequence cells={current.visual.sequence} /> : null}
+        </QuestionCard>
 
         <View className="gap-3 mt-5" key={`options-${index}`}>
           {current.options.map((option, i) => (
@@ -97,6 +100,7 @@ export function QuizRunner({ title, questions, streak, onAnswer, onFinish, onClo
               state={getOptionState(option.id)}
               disabled={revealed}
               onPress={() => handleSelect(option.id)}
+              visual={current.visual ? <VisualCellView cell={current.visual.options[i]} size={48} /> : undefined}
             />
           ))}
         </View>

@@ -36,6 +36,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { composeDailyGeneratedQuestions } from "../../../src/generators/dailyChallengeComposer.ts";
 
 const VERBAL_PER_CHALLENGE = 2;
+// Keeps trivial authored questions out of the daily challenge.
+const MIN_VERBAL_DIFFICULTY = 3;
 
 function todayUtc(): string {
   return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
@@ -86,7 +88,8 @@ Deno.serve(async (req: Request) => {
       .from("questions")
       .select("id")
       .eq("category", "verbal")
-      .eq("source", "authored");
+      .eq("source", "authored")
+      .gte("difficulty", MIN_VERBAL_DIFFICULTY);
 
     if (verbalError) throw verbalError;
     const verbalIds = (verbalQuestions ?? []).map((q: { id: string }) => q.id);

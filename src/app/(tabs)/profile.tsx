@@ -4,9 +4,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "@/components/ui/Button";
-import { colors } from "@/constants/theme";
+import { colors, FREE_ACCESS } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
-import { effectiveStreak, useProfile, useUpdateProfile } from "@/lib/queries";
+import {
+  effectiveStreak,
+  useProfile,
+  useRefreshOnFocus,
+  useUpdateProfile,
+  useUsernameStatus,
+  type UsernameStatus,
+} from "@/lib/queries";
 import { purchasesAvailable } from "@/lib/purchases";
 import { useBuySupporter, useIsSupporter, useSupporterPackage } from "@/lib/supporter";
 import { disableReminders, enableReminders, remindersEnabled, remindersSupported } from "@/lib/notifications";
@@ -14,6 +21,7 @@ import { disableReminders, enableReminders, remindersEnabled, remindersSupported
 export default function ProfileScreen() {
   const { signOut } = useAuth();
   const profile = useProfile();
+  useRefreshOnFocus(profile.refetch);
   const updateProfile = useUpdateProfile();
   const isSupporter = useIsSupporter();
   const supporterPackage = useSupporterPackage();
@@ -28,6 +36,8 @@ export default function ProfileScreen() {
   }, []);
 
   const p = profile.data;
+  const nameStatus = useUsernameStatus(draftName, p?.username);
+  const canSave = nameStatus === "available" || nameStatus === "unknown";
 
   const saveName = () => {
     updateProfile.mutate(
@@ -95,13 +105,18 @@ export default function ProfileScreen() {
                 placeholder="username"
                 className="bg-white border-2 border-surface-border rounded-2xl px-4 py-3 text-ink text-base text-center"
               />
-              <Text className="text-ink/50 text-xs text-center">3–20 letters, numbers, _ or .</Text>
+              <UsernameHint status={nameStatus} />
               <View className="flex-row gap-2">
                 <View className="flex-1">
                   <Button label="Cancel" variant="secondary" onPress={() => setEditing(false)} />
                 </View>
                 <View className="flex-1">
-                  <Button label="Save" onPress={saveName} loading={updateProfile.isPending} />
+                  <Button
+                    label="Save"
+                    onPress={saveName}
+                    loading={updateProfile.isPending}
+                    disabled={!canSave}
+                  />
                 </View>
               </View>
             </View>
@@ -135,7 +150,7 @@ export default function ProfileScreen() {
           <Stat value={p?.total_xp ?? 0} label="total XP" />
         </View>
 
-        {!isSupporter && (
+        {!isSupporter && !FREE_ACCESS && (
           <View className="bg-brand-light rounded-2xl p-5 mb-6">
             <Text className="text-brand-dark font-semibold mb-1">Become a Supporter</Text>
             <Text className="text-brand-dark/70 text-sm mb-1">One-time purchase, no subscription. Unlocks:</Text>
@@ -179,6 +194,20 @@ export default function ProfileScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+const USERNAME_HINTS: Record<UsernameStatus, { text: string; className: string }> = {
+  unchanged: { text: "3–20 letters, numbers, _ or .", className: "text-ink/50" },
+  invalid: { text: "Use 3–20 letters, numbers, _ or .", className: "text-incorrect-dark" },
+  checking: { text: "Checking availability…", className: "text-ink/50" },
+  available: { text: "✓ Available", className: "text-correct-dark" },
+  taken: { text: "✗ That username is taken", className: "text-incorrect-dark" },
+  unknown: { text: "Couldn't check right now — you can still try saving", className: "text-ink/50" },
+};
+
+function UsernameHint({ status }: { status: UsernameStatus }) {
+  const hint = USERNAME_HINTS[status];
+  return <Text className={`text-xs text-center font-medium ${hint.className}`}>{hint.text}</Text>;
 }
 
 function Stat({ value, label }: { value: number; label: string }) {

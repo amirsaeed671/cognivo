@@ -13,7 +13,7 @@ import { CARD_THEMES, categoryInfo, type CardThemeKey } from "@/constants/theme"
 import { useUserId } from "@/lib/auth";
 import { loadFreePlayQuestions } from "@/lib/freePlay";
 import { effectiveStreak, recordQuestionShown, useProfile, useSubmitFreePlay } from "@/lib/queries";
-import { useIsSupporter } from "@/lib/supporter";
+import { useHasFullAccess, useIsSupporter } from "@/lib/supporter";
 import type { AnswerRecord } from "@/lib/types";
 
 export default function FreePlayScreen() {
@@ -23,6 +23,7 @@ export default function FreePlayScreen() {
   const userId = useUserId();
   const profile = useProfile();
   const isSupporter = useIsSupporter();
+  const hasFullAccess = useHasFullAccess();
   const submit = useSubmitFreePlay();
   const confettiRef = useRef<ConfettiCannon>(null);
 
@@ -42,7 +43,7 @@ export default function FreePlayScreen() {
   if (!info) {
     return <MessageScreen title="Unknown category" actionLabel="Back" onAction={() => router.back()} />;
   }
-  if (info.supporterOnly && !isSupporter) {
+  if (info.supporterOnly && !hasFullAccess) {
     return (
       <MessageScreen
         icon="star"

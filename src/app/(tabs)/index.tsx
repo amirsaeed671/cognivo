@@ -7,7 +7,7 @@ import { MotiView } from "moti";
 
 import { Button } from "@/components/ui/Button";
 import { colors } from "@/constants/theme";
-import { effectiveStreak, useDailyChallenge, useProfile } from "@/lib/queries";
+import { effectiveStreak, useDailyChallenge, useProfile, useRefreshOnFocus } from "@/lib/queries";
 import { formatChallengeDate, timeUntilReset, utcToday } from "@/lib/date";
 import { scheduleStreakReminders } from "@/lib/notifications";
 
@@ -15,6 +15,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const profile = useProfile();
   const daily = useDailyChallenge();
+  useRefreshOnFocus(profile.refetch);
+  useRefreshOnFocus(daily.refetch);
 
   const streak = effectiveStreak(profile.data);
   const result = daily.data?.result;
@@ -88,7 +90,7 @@ export default function HomeScreen() {
               label={completed ? "View result" : ready ? "Start challenge" : "Check again"}
               variant="secondary"
               disabled={daily.isLoading}
-              onPress={() => (ready ? router.push("/quiz/daily") : daily.refetch())}
+              onPress={() => (ready ? router.navigate("/quiz/daily") : daily.refetch())}
               icon={
                 <Ionicons name={completed ? "stats-chart" : "play"} size={18} color={colors.ink} />
               }

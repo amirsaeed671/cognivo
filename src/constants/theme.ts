@@ -54,6 +54,13 @@ export const CATEGORIES: CategoryInfo[] = [
     supporterOnly: false,
   },
   {
+    key: "visual",
+    title: "Visual patterns",
+    blurb: "Spot the rule, pick the next tile",
+    icon: "shapes",
+    supporterOnly: false,
+  },
+  {
     key: "quantitative",
     title: "Quantitative",
     blurb: "Percentages, speed, ratios, work",
@@ -65,6 +72,13 @@ export const CATEGORIES: CategoryInfo[] = [
 export function categoryInfo(key: string): CategoryInfo | undefined {
   return CATEGORIES.find((c) => c.key === key);
 }
+
+/**
+ * While true, every category and card theme is unlocked for everyone and the
+ * Supporter purchase is hidden. Flip to false once the store products and
+ * RevenueCat are set up to bring the paywall back.
+ */
+export const FREE_ACCESS = true;
 
 /** Share-card themes. Everything except "classic" is a supporter perk. */
 export const CARD_THEMES = {

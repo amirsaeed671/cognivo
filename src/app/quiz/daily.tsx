@@ -135,7 +135,7 @@ export default function DailyChallengeScreen() {
           onShare={() => setShareOpen(true)}
           continueLabel="Done"
           onContinue={() => router.back()}
-          secondaryAction={{ label: "See leaderboard", onPress: () => router.replace("/leaderboard") }}
+          secondaryAction={{ label: "See leaderboard", onPress: () => router.dismissTo("/leaderboard") }}
         />
         <ShareSheet
           visible={shareOpen}

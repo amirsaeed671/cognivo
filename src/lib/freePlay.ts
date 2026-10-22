@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { generateNumericalSeriesQuestion } from "@/generators/numericalSeries";
 import { generateLogicalPatternQuestion } from "@/generators/logicalPatterns";
 import { generateQuantitativeQuestion } from "@/generators/quantitative";
+import { generateVisualPatternQuestion } from "@/generators/visualPatterns";
 import { fetchUnseenQuestions } from "./queries";
 import type { Category, Question } from "./types";
 
@@ -11,6 +12,7 @@ const generators = {
   numerical: generateNumericalSeriesQuestion,
   logical: generateLogicalPatternQuestion,
   quantitative: generateQuantitativeQuestion,
+  visual: generateVisualPatternQuestion,
 };
 
 /**
@@ -31,8 +33,8 @@ async function nextSeedCounter(userId: string, category: Category): Promise<numb
 }
 
 /**
- * Builds one free-play session. Numerical, logical and quantitative are
- * generated on-device; verbal comes from the authored bank in Supabase.
+ * Builds one free-play session. Numerical, logical, quantitative and visual
+ * are generated on-device; verbal comes from the authored bank in Supabase.
  * Difficulty ramps up within a session.
  */
 export async function loadFreePlayQuestions(userId: string, category: Category): Promise<Question[]> {
@@ -43,7 +45,8 @@ export async function loadFreePlayQuestions(userId: string, category: Category):
   const generate = generators[category];
   const counter = await nextSeedCounter(userId, category);
   return Array.from({ length: QUESTIONS_PER_SESSION }, (_, i) => {
-    const difficulty = Math.min(5, 1 + Math.floor(i / 2) + Math.floor(counter / 50));
+    // Starts at moderate (2) and ramps to 4 within a round; long-time players drift harder.
+    const difficulty = Math.min(5, 2 + Math.floor(i / 2) + Math.floor(counter / 50));
     const q = generate(`${userId}-${category}-${counter + i}`, difficulty);
     return {
       category,
@@ -51,6 +54,7 @@ export async function loadFreePlayQuestions(userId: string, category: Category):
       options: q.options,
       correct_option_id: q.correct_option_id,
       explanation: q.explanation,
+      visual: "visual" in q ? q.visual : undefined,
     };
   });
 }

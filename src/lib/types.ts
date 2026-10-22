@@ -1,4 +1,6 @@
-export type Category = "numerical" | "logical" | "verbal" | "quantitative";
+import type { VisualPuzzle } from "@/generators/visualPatterns";
+
+export type Category = "numerical" | "logical" | "verbal" | "quantitative" | "visual";
 
 export type QuestionOption = { id: string; text: string };
 
@@ -10,6 +12,7 @@ export type Question = {
   options: QuestionOption[];
   correct_option_id: string;
   explanation: string | null;
+  visual?: VisualPuzzle; // tiles to draw for visual pattern questions
 };
 
 export type Profile = {
@@ -32,6 +35,7 @@ export type DailyResult = {
   rank: number;
   xp_earned?: number;
   streak?: number;
+  total_xp?: number;
 };
 
 export type DailyChallenge = {

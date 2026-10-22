@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { MotiView } from "moti";
 import { Feather } from "@expo/vector-icons";
@@ -10,6 +11,7 @@ type AnswerOptionProps = {
   state: OptionState;
   onPress: () => void;
   disabled?: boolean;
+  visual?: ReactNode; // drawn before the label, for visual pattern questions
 };
 
 const STATE_STYLES: Record<OptionState, { container: string; text: string }> = {
@@ -26,7 +28,7 @@ const STATE_STYLES: Record<OptionState, { container: string; text: string }> = {
  *  - inner MotiView: keyed by `state`, so it remounts and re-plays a small
  *    "pulse" animation whenever the state changes (idle → correct/incorrect)
  */
-export function AnswerOption({ text, index, state, onPress, disabled }: AnswerOptionProps) {
+export function AnswerOption({ text, index, state, onPress, disabled, visual }: AnswerOptionProps) {
   const styles = STATE_STYLES[state];
   const isDimmed = disabled && state === "idle";
   const showCheck = state === "correct" || state === "reveal-correct";
@@ -49,6 +51,7 @@ export function AnswerOption({ text, index, state, onPress, disabled }: AnswerOp
           disabled={disabled}
           className={`flex-row items-center justify-between rounded-2xl border-2 border-b-4 px-4 py-3.5 ${styles.container} ${isDimmed ? "opacity-50" : ""}`}
         >
+          {visual ? <View className="mr-3">{visual}</View> : null}
           <Text className={`flex-1 text-base font-medium ${styles.text}`}>{text}</Text>
           {showCheck && (
             <View className="ml-2">
