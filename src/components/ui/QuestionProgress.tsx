@@ -1,5 +1,6 @@
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useColors } from "@/constants/theme";
 
 type QuestionProgressProps = {
   currentIndex: number; // 0-based
@@ -9,6 +10,7 @@ type QuestionProgressProps = {
 };
 
 export function QuestionProgress({ currentIndex, total, streak, xp }: QuestionProgressProps) {
+  const colors = useColors();
   return (
     <View className="mb-4">
       <View className="flex-row gap-1.5 mb-3">
@@ -24,13 +26,13 @@ export function QuestionProgress({ currentIndex, total, streak, xp }: QuestionPr
         <View className="flex-row gap-2">
           {streak !== undefined && (
             <View className="flex-row items-center gap-1 bg-reward-light rounded-full px-3 py-1">
-              <Ionicons name="flame" size={14} color="#8A5A00" />
-              <Text className="text-reward-dark text-xs font-semibold">{streak} day streak</Text>
+              <Ionicons name="flame" size={14} color={colors.rewardInk} />
+              <Text className="text-reward-ink text-xs font-semibold">{streak} day streak</Text>
             </View>
           )}
           {xp !== undefined && (
             <View className="bg-brand-light rounded-full px-3 py-1">
-              <Text className="text-brand-dark text-xs font-semibold">+{xp} XP</Text>
+              <Text className="text-brand-ink text-xs font-semibold">+{xp} XP</Text>
             </View>
           )}
         </View>

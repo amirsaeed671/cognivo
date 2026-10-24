@@ -30,8 +30,8 @@ export type GeneratedQuestion = {
 type Built = { prompt: string; answer: number; unit: string; explanation: string };
 
 function buildPercentage(rng: Rng, difficulty: number): Built {
-  const pct = difficulty <= 2 ? rng.pick([10, 20, 25, 50]) : rng.pick([5, 15, 30, 35, 40, 60, 75]);
-  const base = rng.int(difficulty <= 2 ? 2 : 5, difficulty <= 2 ? 15 : 40) * 20;
+  const pct = difficulty <= 2 ? rng.pick([15, 30, 35, 45, 65]) : rng.pick([55, 65, 85, 115, 135, 145]);
+  const base = rng.int(difficulty <= 2 ? 6 : 12, difficulty <= 2 ? 30 : 60) * 20;
   const answer = (pct * base) / 100;
   return {
     prompt: `What is ${pct}% of ${base}?`,
@@ -42,8 +42,8 @@ function buildPercentage(rng: Rng, difficulty: number): Built {
 }
 
 function buildSpeed(rng: Rng, difficulty: number): Built {
-  const speed = rng.int(difficulty <= 2 ? 5 : 8, difficulty <= 2 ? 12 : 20) * 6;
-  const hours = rng.int(2, difficulty <= 2 ? 4 : 6);
+  const speed = rng.int(difficulty <= 2 ? 7 : 9, difficulty <= 2 ? 14 : 21) * 6;
+  const hours = rng.pick(difficulty <= 2 ? [3, 4, 5] : [4, 5, 6, 7]);
   const distance = speed * hours;
   return {
     prompt: `A train covers ${distance} km in ${hours} hours. What is its average speed?`,
@@ -55,7 +55,7 @@ function buildSpeed(rng: Rng, difficulty: number): Built {
 
 function buildProfit(rng: Rng, difficulty: number): Built {
   const cost = rng.int(difficulty <= 2 ? 5 : 8, difficulty <= 2 ? 15 : 30) * 20;
-  const pct = rng.pick(difficulty <= 2 ? [10, 20, 50] : [15, 25, 30, 35, 40]);
+  const pct = rng.pick(difficulty <= 2 ? [15, 25, 35] : [35, 45, 55, 65]);
   const answer = cost + (cost * pct) / 100;
   return {
     prompt: `A shopkeeper buys an item for $${cost} and sells it at a ${pct}% profit. What is the selling price?`,
@@ -82,8 +82,8 @@ function buildWork(rng: Rng): Built {
 }
 
 function buildRatio(rng: Rng, difficulty: number): Built {
-  const [x, y] = rng.pick(difficulty <= 2 ? [[1, 2], [2, 3], [1, 3]] : [[3, 5], [4, 7], [2, 5], [5, 8]]);
-  const unit = rng.int(difficulty <= 2 ? 5 : 8, difficulty <= 2 ? 20 : 40);
+  const [x, y] = rng.pick(difficulty <= 2 ? [[2, 3], [3, 4], [3, 5]] : [[4, 7], [5, 8], [5, 9], [7, 11]]);
+  const unit = rng.int(difficulty <= 2 ? 12 : 15, difficulty <= 2 ? 40 : 60);
   const total = (x + y) * unit;
   const answer = y * unit;
   return {

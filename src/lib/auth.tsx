@@ -5,6 +5,9 @@ import { supabase } from "./supabase";
 type AuthState = {
   session: Session | null;
   userId: string | null;
+  /** True for the automatic guest account; false once an email is linked. */
+  isAnonymous: boolean;
+  email: string | null;
   loading: boolean;
   error: string | null;
   retry: () => void;
@@ -56,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     session,
     userId: session?.user.id ?? null,
+    isAnonymous: session?.user.is_anonymous ?? true,
+    email: session?.user.email ?? null,
     loading,
     error,
     retry: () => setAttempt((a) => a + 1),

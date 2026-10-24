@@ -19,6 +19,9 @@ import {
 } from "@/lib/queries";
 import { formatChallengeDate } from "@/lib/date";
 import { enableReminders, scheduleStreakReminders } from "@/lib/notifications";
+import { track } from "@/lib/analytics";
+import { recordAnswer } from "@/lib/mistakes";
+import { useUserId } from "@/lib/auth";
 import { useIsSupporter } from "@/lib/supporter";
 import type { AnswerRecord, DailyResult } from "@/lib/types";
 
@@ -26,6 +29,7 @@ const answersKey = (date: string) => `daily-answers:${date}`;
 
 export default function DailyChallengeScreen() {
   const router = useRouter();
+  const userId = useUserId();
   const daily = useDailyChallenge();
   const profile = useProfile();
   const isSupporter = useIsSupporter();
@@ -49,6 +53,7 @@ export default function DailyChallengeScreen() {
     if (challenge?.challenge_id && !challenge.result && !started.current) {
       started.current = true;
       startChallenge.mutate(challenge.challenge_id);
+      track("daily_start");
     }
   }, [challenge, startChallenge]);
 
@@ -75,12 +80,13 @@ export default function DailyChallengeScreen() {
       {
         onSuccess: async (res) => {
           setFreshResult(res);
+          track("daily_complete", { score: res.score, total: res.total, freezes_used: res.freezes_used ?? 0 });
           if (res.score >= Math.ceil(res.total * 0.6)) {
             setTimeout(() => confettiRef.current?.start(), 300);
           }
           // First completion is the natural moment to ask for reminder permission.
           if (await enableReminders()) {
-            scheduleStreakReminders({ completedToday: true, streak: res.streak ?? 0 }).catch(() => {});
+            scheduleStreakReminders({ completedToday: true, streak: res.streak ?? 0, freezes: res.freezes }).catch(() => {});
           }
         },
       }
@@ -131,11 +137,17 @@ export default function DailyChallengeScreen() {
           rank={result.rank}
           timeTakenSeconds={result.time_taken_seconds}
           answers={answerGrid}
-          subtitle={freshResult ? undefined : "You've already played today. New challenge at midnight UTC."}
+          subtitle={
+            freshResult
+              ? freshResult.freezes_used
+                ? `🧊 ${freshResult.freezes_used === 1 ? "A streak freeze" : `${freshResult.freezes_used} streak freezes`} covered your missed day${freshResult.freezes_used > 1 ? "s" : ""} — streak saved!`
+                : undefined
+              : "You've already played today. New challenge at midnight UTC."
+          }
           onShare={() => setShareOpen(true)}
           continueLabel="Done"
           onContinue={() => router.back()}
-          secondaryAction={{ label: "See leaderboard", onPress: () => router.replace("/leaderboard") }}
+          secondaryActions={[{ label: "See leaderboard", onPress: () => router.dismissTo("/leaderboard") }]}
         />
         <ShareSheet
           visible={shareOpen}
@@ -179,6 +191,7 @@ export default function DailyChallengeScreen() {
       title="Daily Challenge"
       questions={questions}
       streak={effectiveStreak(profile.data)}
+      onAnswer={(q, _optionId, correct) => recordAnswer(userId, q, correct)}
       onFinish={(answers) => submitAnswers(answers)}
       onClose={() => router.back()}
     />

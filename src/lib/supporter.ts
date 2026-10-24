@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useProfile, queryKeys } from "./queries";
 import { useUserId } from "./auth";
+import { FREE_ACCESS } from "@/constants/theme";
 import {
   configurePurchases,
   getSupporterPackage,
@@ -29,6 +30,12 @@ export function useIsSupporter(): boolean {
     },
   });
   return Boolean(profile?.is_supporter || entitled);
+}
+
+/** Whether supporter-only content (categories, card themes) is unlocked. */
+export function useHasFullAccess(): boolean {
+  const isSupporter = useIsSupporter();
+  return FREE_ACCESS || isSupporter;
 }
 
 export function useSupporterPackage() {

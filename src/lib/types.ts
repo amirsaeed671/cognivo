@@ -1,4 +1,15 @@
-export type Category = "numerical" | "logical" | "verbal" | "quantitative";
+import type { VisualPuzzle } from "@/generators/visualPatterns";
+
+/** Quiz categories plus the non-quiz modes that also record progress. */
+export type Category =
+  | "numerical"
+  | "logical"
+  | "verbal"
+  | "quantitative"
+  | "visual"
+  | "math_sprint"
+  | "memory"
+  | "review";
 
 export type QuestionOption = { id: string; text: string };
 
@@ -10,6 +21,7 @@ export type Question = {
   options: QuestionOption[];
   correct_option_id: string;
   explanation: string | null;
+  visual?: VisualPuzzle; // tiles to draw for visual pattern questions
 };
 
 export type Profile = {
@@ -22,6 +34,7 @@ export type Profile = {
   total_xp: number;
   is_supporter: boolean;
   card_theme: string;
+  streak_freezes: number; // 0-2, auto-spent on missed days
 };
 
 export type DailyResult = {
@@ -32,6 +45,9 @@ export type DailyResult = {
   rank: number;
   xp_earned?: number;
   streak?: number;
+  total_xp?: number;
+  freezes?: number;
+  freezes_used?: number;
 };
 
 export type DailyChallenge = {
@@ -61,3 +77,39 @@ export type FreePlayResult = {
 
 /** One entry per answered question — drives the Wordle-style emoji grid on the share card. */
 export type AnswerRecord = { questionIndex: number; optionId: string; correct: boolean };
+
+export type PeriodStats = {
+  sessions: number;
+  questions: number;
+  correct: number;
+  seconds: number;
+  days_active: number;
+};
+
+export type CategoryStats = {
+  sessions: number;
+  questions: number;
+  correct: number;
+  best: number;
+  seconds: number;
+  recent_accuracy: number | null; // % over the last 10 sessions
+};
+
+/** Shape returned by the get_my_stats() RPC. Category keys include "daily", "math_sprint", "memory", "review". */
+export type MyStats = {
+  totals: {
+    sessions: number;
+    questions: number;
+    correct: number;
+    seconds: number;
+    days_active: number;
+    dailies: number;
+    perfect_dailies: number;
+    best_sprint: number;
+    best_memory: number;
+  };
+  this_week: PeriodStats;
+  last_week: PeriodStats;
+  seconds_this_month: number;
+  categories: Record<string, CategoryStats>;
+};

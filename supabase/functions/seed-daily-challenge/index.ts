@@ -36,9 +36,27 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { composeDailyGeneratedQuestions } from "../../../src/generators/dailyChallengeComposer.ts";
 
 const VERBAL_PER_CHALLENGE = 2;
+// Keeps trivial authored questions out of the daily challenge.
+const MIN_VERBAL_DIFFICULTY = 3;
 
 function todayUtc(): string {
   return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+}
+
+/**
+ * Admin = a service-role JWT. The Functions gateway (verify_jwt) has already
+ * checked the token's signature before we run, so reading its `role` claim
+ * is safe — and unlike comparing against SUPABASE_SERVICE_ROLE_KEY, it keeps
+ * working whichever key format the project's environment holds.
+ */
+function isServiceRole(req: Request): boolean {
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).role === "service_role";
+  } catch {
+    return false;
+  }
 }
 
 function json(body: unknown, status = 200) {
@@ -51,7 +69,7 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req: Request) => {
   try {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const isAdmin = req.headers.get("Authorization") === `Bearer ${serviceKey}`;
+    const isAdmin = isServiceRole(req);
 
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const today = todayUtc();
@@ -86,7 +104,8 @@ Deno.serve(async (req: Request) => {
       .from("questions")
       .select("id")
       .eq("category", "verbal")
-      .eq("source", "authored");
+      .eq("source", "authored")
+      .gte("difficulty", MIN_VERBAL_DIFFICULTY);
 
     if (verbalError) throw verbalError;
     const verbalIds = (verbalQuestions ?? []).map((q: { id: string }) => q.id);

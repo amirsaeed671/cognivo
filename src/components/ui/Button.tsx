@@ -24,9 +24,9 @@ const VARIANT_STYLES: Record<ButtonVariant, { container: string; text: string; s
     spinner: "white",
   },
   secondary: {
-    container: "bg-white border-surface-border",
+    container: "bg-surface-card border-surface-border",
     text: "text-ink",
-    spinner: "#1A1B25",
+    spinner: "#9CA3AF",
   },
   correct: {
     container: "bg-correct border-correct-dark",
@@ -66,6 +66,9 @@ export function Button({ label, onPress, variant = "primary", disabled, loading,
         onPressOut={() => setPressed(false)}
         onPress={handlePress}
         disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: Boolean(isDisabled), busy: Boolean(loading) }}
         className={`flex-row items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-6 py-4 ${styles.container} ${isDisabled ? "opacity-50" : ""}`}
       >
         {loading ? (
