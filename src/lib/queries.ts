@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect } from "expo-router";
 import { supabase } from "./supabase";
 import { useUserId } from "./auth";
 import { utcDaysAgo, utcToday } from "./date";
@@ -21,24 +20,6 @@ export const queryKeys = {
   leaderboard: (date: string) => ["leaderboard", date] as const,
   stats: (userId: string) => ["stats", userId] as const,
 };
-
-/**
- * Refetches when a tab regains focus. Tab screens stay mounted (and may be
- * frozen while hidden on native), so without this a screen can keep showing
- * data from before you played. Skips the first focus, which mount covers.
- */
-export function useRefreshOnFocus(refetch: () => unknown) {
-  const firstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
-      refetch();
-    }, [refetch])
-  );
-}
 
 /**
  * Streaks are stored as of the last completed day. It's still alive if that

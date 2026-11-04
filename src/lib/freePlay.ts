@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "./storage";
 import { generateNumericalSeriesQuestion } from "@/generators/numericalSeries";
 import { generateLogicalPatternQuestion } from "@/generators/logicalPatterns";
 import { generateQuantitativeQuestion } from "@/generators/quantitative";
@@ -57,8 +57,8 @@ async function nextRoundSeed(userId: string, category: Category): Promise<string
   const key = `freeplay-counter:${userId}:${category}`;
   let counter: number;
   try {
-    counter = Number((await AsyncStorage.getItem(key)) ?? "0");
-    await AsyncStorage.setItem(key, String(counter + 1));
+    counter = Number((await storage.getItem(key)) ?? "0");
+    await storage.setItem(key, String(counter + 1));
   } catch {
     counter = Date.now(); // storage unavailable — fall back to a time-based seed
   }

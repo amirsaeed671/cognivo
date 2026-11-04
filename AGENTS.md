@@ -1,41 +1,27 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+This is a Next.js (App Router) web app, deployed on Vercel. It must work well on phones first and scale up to tablets and desktops — design mobile-first and check both widths.
 
-## Expo has changed — do not trust your training data
+## Next.js changes between versions — don't trust your training data
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
-
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+Read the `next` version in `package.json` and check the docs bundled at `node_modules/next/dist/docs/` (or https://nextjs.org/docs) before using an API you aren't sure about.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npm run dev          # dev server on http://localhost:3000
+npm run build        # production build (what Vercel runs)
+npm run lint         # eslint (eslint-config-next)
+npm run typecheck    # tsc for the app and tests
+npm test             # generator + database (PGlite) tests
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint, typecheck, tests and build before declaring any task done.
 
-## Navigation & Routing
+## Structure & conventions
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- Routes live in `src/app/` — every `page.tsx` is a route, `layout.tsx` files define shared shells. `(tabs)/` holds the four tab screens and the responsive nav (bottom bar on phones, sidebar on `md+`). Keep non-route code (components, hooks, utils) outside `src/app/`.
+- The app is client-rendered behind an anonymous Supabase session (`src/app/providers.tsx`), so pages that use hooks are `"use client"`. Navigation uses `next/link` and `useRouter` / `useParams` / `useSearchParams` from `next/navigation`; use `useGoBack` (`src/lib/navigation.ts`) for back buttons.
+- Styling is Tailwind CSS 4. Theme tokens (`bg-surface`, `text-ink`, `bg-brand-light`, …) are defined in `src/app/globals.css` as CSS variables, switched by `prefers-color-scheme`. For inline colours (icon tints) use `colors` from `src/constants/theme.ts`.
+- Icons: `<Icon name="…" />` (`src/components/ui/Icon.tsx`, Ionicons via react-icons). Add a name to its map to use a new icon.
+- Use `useDialog()` for alerts/confirmations, `storage` (`src/lib/storage.ts`) for per-browser persistence, and `shareText` / `shareImage` (`src/lib/share.ts`) for sharing.
+- Environment variables exposed to the browser must start with `NEXT_PUBLIC_`.
+- `src/generators/` is pure TypeScript shared with the Supabase Edge Function and tests — no React or browser APIs there.

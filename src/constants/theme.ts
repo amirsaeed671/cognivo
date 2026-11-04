@@ -1,6 +1,4 @@
-import type { ComponentProps } from "react";
-import { useColorScheme } from "react-native";
-import type { Ionicons } from "@expo/vector-icons";
+import type { IconName } from "@/components/ui/Icon";
 import type { Category } from "@/lib/types";
 
 /** Colours that look right in both light and dark mode. */
@@ -16,64 +14,31 @@ const STATIC = {
 };
 
 /**
- * Theme-dependent colours. The tailwind tokens with the same names read these
- * through CSS variables (see tailwind.config.js and <ThemeRoot>); useColors()
- * exposes them as hex for icon tints and navigation chrome.
+ * Theme-dependent colours. The values live as CSS variables in
+ * src/app/globals.css (swapped by `prefers-color-scheme`), so these resolve
+ * to the right shade in light and dark mode without any JavaScript. Use them
+ * for icon tints and inline styles; use the tailwind tokens for classes.
  */
-export const PALETTES = {
-  light: {
-    ...STATIC,
-    surface: "#FFFBF3",
-    card: "#FFFFFF",
-    border: "#E4E1F5",
-    ink: "#1A1B25",
-    brandLight: "#EDE9FE",
-    brandInk: "#4A3AA8",
-    rewardLight: "#FFF3D6",
-    rewardInk: "#8A5A00",
-  },
-  dark: {
-    ...STATIC,
-    surface: "#14151F", // deep navy, not pure black (setup guide §2)
-    card: "#1E2030",
-    border: "#2E3150",
-    ink: "#ECEDF5",
-    brandLight: "#2A2552",
-    brandInk: "#C9C2FF",
-    rewardLight: "#3A2E12",
-    rewardInk: "#FFD27A",
-  },
+export const PALETTE = {
+  ...STATIC,
+  surface: "var(--surface)",
+  card: "var(--card)",
+  border: "var(--border)",
+  ink: "var(--ink)",
+  brandLight: "var(--brand-light)",
+  brandInk: "var(--brand-ink)",
+  rewardLight: "var(--reward-light)",
+  rewardInk: "var(--reward-ink)",
 };
 
-export type Palette = typeof PALETTES.light;
+export type Palette = typeof PALETTE;
 
-/** Light palette, for module-level constants that can't use a hook. */
-export const colors: Palette = PALETTES.light;
+/** Static palette, for module-level constants. */
+export const colors: Palette = PALETTE;
 
 export function useColors(): Palette {
-  return useColorScheme() === "dark" ? PALETTES.dark : PALETTES.light;
+  return PALETTE;
 }
-
-const rgb = (hex: string) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
-
-function toVars(p: Palette): Record<string, string> {
-  return {
-    "--surface": rgb(p.surface),
-    "--card": rgb(p.card),
-    "--border": rgb(p.border),
-    "--ink": rgb(p.ink),
-    "--brand-light": rgb(p.brandLight),
-    "--brand-ink": rgb(p.brandInk),
-    "--reward-light": rgb(p.rewardLight),
-    "--reward-ink": rgb(p.rewardInk),
-  };
-}
-
-/** CSS variable values for the tailwind tokens, per scheme. */
-export const THEME_VARS = { light: toVars(PALETTES.light), dark: toVars(PALETTES.dark) };
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 export type CategoryInfo = {
   key: Category;
@@ -152,8 +117,8 @@ export function categoryInfo(key: string): CategoryInfo | undefined {
 
 /**
  * While true, every category and card theme is unlocked for everyone and the
- * Supporter purchase is hidden. Flip to false once the store products and
- * RevenueCat are set up to bring the paywall back.
+ * Supporter purchase is hidden. Flip to false once a web checkout is set up
+ * to bring the paywall back.
  */
 export const FREE_ACCESS = true;
 
@@ -167,5 +132,5 @@ export const CARD_THEMES = {
 
 export type CardThemeKey = keyof typeof CARD_THEMES;
 
-/** Where the share card points people. Swap for the store listing once live. */
+/** Where the share card points people. */
 export const APP_LINK = "cognivo.app";

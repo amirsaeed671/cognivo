@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { View, Text } from "react-native";
 import { QuestionProgress } from "./QuestionProgress";
 
 type QuestionCardProps = {
@@ -13,10 +12,10 @@ type QuestionCardProps = {
 
 export function QuestionCard({ prompt, currentIndex, total, streak, xp, children }: QuestionCardProps) {
   return (
-    <View className="bg-surface-card rounded-2xl p-5 border border-surface-border">
+    <div className="rounded-2xl border border-surface-border bg-surface-card p-5 md:p-6">
       <QuestionProgress currentIndex={currentIndex} total={total} streak={streak} xp={xp} />
-      <Text className="text-ink text-lg font-medium leading-6">{prompt}</Text>
+      <h2 className="text-lg font-medium leading-6 text-ink md:text-xl md:leading-7">{prompt}</h2>
       {children}
-    </View>
+    </div>
   );
 }

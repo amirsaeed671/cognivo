@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/*
+ * Theme-dependent tokens are CSS variables so dark mode is one palette swap
+ * at the root instead of a `dark:` variant on every element. Keep in sync
+ * with PALETTES in src/constants/theme.ts.
+ */
+:root {
+  --surface: #fffbf3; /* warm off-white */
+  --card: #ffffff;
+  --border: #e4e1f5;
+  --ink: #1a1b25;
+  --brand-light: #ede9fe;
+  --brand-ink: #4a3aa8;
+  --reward-light: #fff3d6;
+  --reward-ink: #8a5a00;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #14151f; /* deep navy, not pure black */
+    --card: #1e2030;
+    --border: #2e3150;
+    --ink: #ecedf5;
+    --brand-light: #2a2552;
+    --brand-ink: #c9c2ff;
+    --reward-light: #3a2e12;
+    --reward-ink: #ffd27a;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-brand: #6c5ce7; /* primary — buttons, nav, progress rings */
+  --color-brand-light: var(--brand-light); /* tinted backgrounds */
+  --color-brand-ink: var(--brand-ink); /* text/icons on brand tints */
+  --color-brand-dark: #4a3aa8; /* pressed edge of brand buttons */
+
+  --color-reward: #ffb100; /* streaks, XP, badges — keep scarce */
+  --color-reward-light: var(--reward-light);
+  --color-reward-ink: var(--reward-ink);
+
+  --color-correct: #2ecc71;
+  --color-correct-dark: #229954;
+  --color-incorrect: #ff5c5c;
+  --color-incorrect-dark: #c0392b;
+
+  --color-surface: var(--surface);
+  --color-surface-card: var(--card);
+  --color-surface-border: var(--border);
+  --color-ink: var(--ink);
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+html,
+body {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
