@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "./storage";
 import type { Category } from "./types";
 
 /**
@@ -13,7 +13,7 @@ const key = (userId: string, category: Category) => `level:${userId}:${category}
 
 export async function getLevel(userId: string, category: Category): Promise<number> {
   try {
-    const stored = Number(await AsyncStorage.getItem(key(userId, category)));
+    const stored = Number(await storage.getItem(key(userId, category)));
     if (stored >= MIN_LEVEL && stored <= MAX_LEVEL) return stored;
   } catch {}
   return MIN_LEVEL;
@@ -32,7 +32,7 @@ export async function recordRound(
   if (accuracy >= 0.8 && current < MAX_LEVEL) change = 1;
   else if (accuracy <= 0.4 && current > MIN_LEVEL) change = -1;
   const level = current + change;
-  await AsyncStorage.setItem(key(userId, category), String(level)).catch(() => {});
+  await storage.setItem(key(userId, category), String(level)).catch(() => {});
   return { level, change };
 }
 

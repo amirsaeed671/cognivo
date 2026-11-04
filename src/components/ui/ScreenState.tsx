@@ -1,18 +1,18 @@
-import { View, Text, ActivityIndicator } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
+"use client";
+
 import { Button } from "./Button";
-import { useColors } from "@/constants/theme";
+import { Icon, type IconName } from "./Icon";
+import { Spinner } from "./Spinner";
+import { Screen } from "./Screen";
+import { colors } from "@/constants/theme";
 
 /** Full-screen spinner. */
 export function LoadingScreen({ label }: { label?: string }) {
-  const colors = useColors();
   return (
-    <SafeAreaView className="flex-1 bg-surface items-center justify-center">
-      <ActivityIndicator size="large" color={colors.brand} />
-      {label ? <Text className="text-ink/60 text-sm mt-3">{label}</Text> : null}
-    </SafeAreaView>
+    <Screen className="items-center justify-center">
+      <Spinner size={36} color={colors.brand} />
+      {label ? <p className="mt-3 text-sm text-ink/60">{label}</p> : null}
+    </Screen>
   );
 }
 
@@ -26,7 +26,7 @@ export function MessageScreen({
   secondaryLabel,
   onSecondary,
 }: {
-  icon?: ComponentProps<typeof Ionicons>["name"];
+  icon?: IconName;
   title: string;
   body?: string;
   actionLabel?: string;
@@ -34,22 +34,17 @@ export function MessageScreen({
   secondaryLabel?: string;
   onSecondary?: () => void;
 }) {
-  const colors = useColors();
   return (
-    <SafeAreaView className="flex-1 bg-surface">
-      <View className="flex-1 items-center justify-center px-8">
-        <View className="w-16 h-16 rounded-full bg-brand-light items-center justify-center mb-4">
-          <Ionicons name={icon} size={30} color={colors.brandInk} />
-        </View>
-        <Text className="text-ink text-xl font-bold text-center mb-2">{title}</Text>
-        {body ? <Text className="text-ink/60 text-sm text-center leading-5 mb-6">{body}</Text> : null}
-        <View className="w-full gap-3">
-          {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} /> : null}
-          {secondaryLabel && onSecondary ? (
-            <Button label={secondaryLabel} onPress={onSecondary} variant="secondary" />
-          ) : null}
-        </View>
-      </View>
-    </SafeAreaView>
+    <Screen className="items-center justify-center px-8">
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light">
+        <Icon name={icon} size={30} color={colors.brandInk} />
+      </div>
+      <h1 className="mb-2 text-center text-xl font-bold text-ink">{title}</h1>
+      {body ? <p className="mb-6 whitespace-pre-line text-center text-sm leading-5 text-ink/60">{body}</p> : null}
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} /> : null}
+        {secondaryLabel && onSecondary ? <Button label={secondaryLabel} onPress={onSecondary} variant="secondary" /> : null}
+      </div>
+    </Screen>
   );
 }

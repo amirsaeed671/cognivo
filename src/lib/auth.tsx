@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
@@ -18,9 +20,9 @@ const AuthContext = createContext<AuthState | null>(null);
 
 /**
  * Casual players shouldn't hit a sign-up wall before their first question,
- * so every install gets a Supabase anonymous account on first launch (enable
+ * so every browser gets a Supabase anonymous account on first launch (enable
  * "Anonymous sign-ins" under Authentication → Providers). The session is
- * persisted in AsyncStorage, so streaks and XP survive restarts.
+ * persisted in localStorage, so streaks and XP survive restarts.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);

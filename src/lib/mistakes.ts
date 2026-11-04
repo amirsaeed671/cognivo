@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "./storage";
 import type { Question } from "./types";
 
 /**
@@ -26,14 +26,14 @@ function questionKey(q: Question): string {
 
 async function load(userId: string): Promise<Entry[]> {
   try {
-    return JSON.parse((await AsyncStorage.getItem(storageKey(userId))) ?? "[]") as Entry[];
+    return JSON.parse((await storage.getItem(storageKey(userId))) ?? "[]") as Entry[];
   } catch {
     return [];
   }
 }
 
 async function save(userId: string, entries: Entry[]) {
-  await AsyncStorage.setItem(storageKey(userId), JSON.stringify(entries.slice(-MAX_SAVED))).catch(() => {});
+  await storage.setItem(storageKey(userId), JSON.stringify(entries.slice(-MAX_SAVED))).catch(() => {});
 }
 
 // Writes are serialized so rapid answers can't overwrite each other.

@@ -3,7 +3,6 @@ import { useProfile, queryKeys } from "./queries";
 import { useUserId } from "./auth";
 import { FREE_ACCESS } from "@/constants/theme";
 import {
-  configurePurchases,
   getSupporterPackage,
   getSupporterStatus,
   purchaseSupporter,
@@ -15,8 +14,8 @@ const entitlementKey = (userId: string) => ["supporter-entitlement", userId] as 
 
 /**
  * Supporter if either the server says so (set by the RevenueCat webhook —
- * what the leaderboard badge uses) or the device's RevenueCat entitlement is
- * active (instant unlock right after purchase, before the webhook lands).
+ * what the leaderboard badge uses) or a local entitlement is active (instant
+ * unlock right after purchase, before the webhook lands).
  */
 export function useIsSupporter(): boolean {
   const userId = useUserId();
@@ -24,10 +23,7 @@ export function useIsSupporter(): boolean {
   const { data: entitled } = useQuery({
     queryKey: entitlementKey(userId),
     enabled: purchasesAvailable,
-    queryFn: async () => {
-      await configurePurchases(userId);
-      return getSupporterStatus();
-    },
+    queryFn: getSupporterStatus,
   });
   return Boolean(profile?.is_supporter || entitled);
 }
@@ -43,10 +39,7 @@ export function useSupporterPackage() {
   return useQuery({
     queryKey: ["supporter-package", userId],
     enabled: purchasesAvailable,
-    queryFn: async () => {
-      await configurePurchases(userId);
-      return getSupporterPackage();
-    },
+    queryFn: getSupporterPackage,
   });
 }
 
@@ -55,11 +48,10 @@ export function useBuySupporter() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (mode: "purchase" | "restore") => {
-      await configurePurchases(userId);
       if (mode === "restore") return restoreSupporter();
       const pkg = await getSupporterPackage();
-      if (!pkg) throw new Error("The Supporter unlock isn't available in this store yet.");
-      return purchaseSupporter(pkg);
+      if (!pkg) throw new Error("The Supporter unlock isn't available yet.");
+      return purchaseSupporter();
     },
     onSuccess: (unlocked) => {
       if (unlocked) queryClient.setQueryData(entitlementKey(userId), true);

@@ -30,6 +30,6 @@ export function track(name: EventName, props: Record<string, string | number | b
   supabase
     .rpc("track_event", { p_name: name, p_props: props })
     .then(({ error }) => {
-      if (error && __DEV__) console.warn(`track(${name}) failed`, error.message);
+      if (error && process.env.NODE_ENV !== "production") console.warn(`track(${name}) failed`, error.message);
     });
 }

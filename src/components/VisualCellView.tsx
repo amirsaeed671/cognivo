@@ -1,10 +1,6 @@
-import { View, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
 import type { ColorName, Shape, VisualCell } from "@/generators/visualPatterns";
 import { colors } from "@/constants/theme";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
+import { Icon, type IconName } from "./ui/Icon";
 
 const PALETTE: Record<ColorName, string> = {
   purple: colors.brand,
@@ -50,64 +46,60 @@ export function VisualCellView({ cell, size = 56 }: { cell: VisualCell; size?: n
   const tint = PALETTE[cell.color];
 
   if (cell.kind === "grid") {
-    const square = (size - 10) / 3;
     return (
-      <View
-        accessible
-        accessibilityLabel={describeCell(cell)}
+      <div
+        role="img"
+        aria-label={describeCell(cell)}
         style={{ width: size, height: size, padding: 3, gap: 2 }}
-        className="bg-surface-card rounded-xl border-2 border-surface-border flex-row flex-wrap"
+        className="grid shrink-0 grid-cols-3 grid-rows-3 rounded-xl border-2 border-surface-border bg-surface-card"
       >
         {Array.from({ length: 9 }, (_, i) => (
-          <View
-            key={i}
-            style={{ width: square, height: square }}
-            className="rounded-[3px] bg-surface items-center justify-center"
-          >
+          <div key={i} className="flex items-center justify-center rounded-[3px] bg-surface">
             {cell.dots.includes(i) && (
-              <View style={{ width: square * 0.6, height: square * 0.6, borderRadius: square, backgroundColor: tint }} />
+              <div className="rounded-full" style={{ width: "60%", height: "60%", backgroundColor: tint }} />
             )}
-          </View>
+          </div>
         ))}
-      </View>
+      </div>
     );
   }
 
   const iconSize = Math.round(size * iconScale(cell.count));
   const name = cell.filled ? ICONS[cell.shape].solid : ICONS[cell.shape].outline;
   return (
-    <View
-      accessible
-      accessibilityLabel={describeCell(cell)}
+    <div
+      role="img"
+      aria-label={describeCell(cell)}
       style={{ width: size, height: size }}
-      className="bg-surface-card rounded-xl border-2 border-surface-border flex-row flex-wrap items-center justify-center content-center"
+      className="flex shrink-0 flex-wrap content-center items-center justify-center rounded-xl border-2 border-surface-border bg-surface-card"
     >
       {Array.from({ length: cell.count }, (_, i) => (
-        <Ionicons
+        <Icon
           key={i}
           name={name}
           size={iconSize}
           color={tint}
-          style={{ transform: [{ rotate: `${cell.rotation}deg` }], margin: cell.count > 1 ? 1 : 0 }}
+          style={{ transform: `rotate(${cell.rotation}deg)`, margin: cell.count > 1 ? 1 : 0 }}
         />
       ))}
-    </View>
+    </div>
   );
 }
 
 /** The sequence shown in the question card, followed by a "?" tile. */
 export function VisualSequence({ cells, size = 52 }: { cells: VisualCell[]; size?: number }) {
   return (
-    <View className="flex-row flex-wrap items-center justify-center gap-2 mt-4">
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
       {cells.map((cell, i) => (
         <VisualCellView key={i} cell={cell} size={size} />
       ))}
-      <View
+      <div
         style={{ width: size, height: size }}
-        className="rounded-xl border-2 border-dashed border-brand items-center justify-center bg-brand-light"
+        className="flex items-center justify-center rounded-xl border-2 border-dashed border-brand bg-brand-light"
+        aria-label="Missing tile"
       >
-        <Text className="text-brand-ink text-2xl font-bold">?</Text>
-      </View>
-    </View>
+        <span className="text-2xl font-bold text-brand-ink">?</span>
+      </div>
+    </div>
   );
 }

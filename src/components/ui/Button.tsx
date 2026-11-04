@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { Pressable, Text, ActivityIndicator } from "react-native";
-import { MotiView } from "moti";
-import * as Haptics from "expo-haptics";
+"use client";
+
+import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import { Spinner } from "./Spinner";
+import { haptics } from "@/lib/haptics";
 
 type ButtonVariant = "primary" | "secondary" | "correct" | "incorrect";
 
@@ -12,74 +14,64 @@ type ButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   icon?: ReactNode;
+  type?: "button" | "submit";
 };
 
-// Tailwind classes are written out literally (not built from string
-// interpolation of arbitrary parts) so NativeWind's static content scanner
-// can pick them all up — see tailwind.config.js content globs.
+// Tailwind classes are written out literally so the content scanner picks them all up.
 const VARIANT_STYLES: Record<ButtonVariant, { container: string; text: string; spinner: string }> = {
   primary: {
-    container: "bg-brand border-brand-dark",
+    container: "bg-brand border-brand-dark hover:brightness-105",
     text: "text-white",
-    spinner: "white",
+    spinner: "#FFFFFF",
   },
   secondary: {
-    container: "bg-surface-card border-surface-border",
+    container: "bg-surface-card border-surface-border hover:bg-surface",
     text: "text-ink",
     spinner: "#9CA3AF",
   },
   correct: {
-    container: "bg-correct border-correct-dark",
+    container: "bg-correct border-correct-dark hover:brightness-105",
     text: "text-white",
-    spinner: "white",
+    spinner: "#FFFFFF",
   },
   incorrect: {
-    container: "bg-incorrect border-incorrect-dark",
+    container: "bg-incorrect border-incorrect-dark hover:brightness-105",
     text: "text-white",
-    spinner: "white",
+    spinner: "#FFFFFF",
   },
 };
 
 /**
- * Chunky, "juicy" button — bold border, offset bottom edge for a
- * pressed/3D look, and a small scale-down + drop on press instead of a
- * shadow. See setup guide Section 3a for the design principle behind this.
+ * Chunky, "juicy" button — bold border, offset bottom edge for a pressed/3D
+ * look, and a small scale-down + drop on press instead of a shadow.
  */
-export function Button({ label, onPress, variant = "primary", disabled, loading, icon }: ButtonProps) {
-  const [pressed, setPressed] = useState(false);
+export function Button({ label, onPress, variant = "primary", disabled, loading, icon, type = "button" }: ButtonProps) {
   const styles = VARIANT_STYLES[variant];
   const isDisabled = disabled || loading;
 
-  const handlePress = () => {
-    if (isDisabled) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onPress();
-  };
-
   return (
-    <MotiView
-      animate={{ scale: pressed ? 0.96 : 1, translateY: pressed ? 3 : 0 }}
-      transition={{ type: "timing", duration: 80 }}
+    <motion.button
+      type={type}
+      whileTap={isDisabled ? undefined : { scale: 0.96, y: 3 }}
+      transition={{ duration: 0.08 }}
+      onClick={() => {
+        if (isDisabled) return;
+        haptics.light();
+        onPress();
+      }}
+      disabled={isDisabled}
+      aria-label={label}
+      aria-busy={loading || undefined}
+      className={`flex w-full min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-6 py-4 transition-[filter,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${styles.container} ${isDisabled ? "opacity-50" : ""}`}
     >
-      <Pressable
-        onPressIn={() => setPressed(true)}
-        onPressOut={() => setPressed(false)}
-        onPress={handlePress}
-        disabled={isDisabled}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: Boolean(isDisabled), busy: Boolean(loading) }}
-        className={`flex-row items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-6 py-4 ${styles.container} ${isDisabled ? "opacity-50" : ""}`}
-      >
-        {loading ? (
-          <ActivityIndicator color={styles.spinner} />
-        ) : (
-          <>
-            {icon}
-            <Text className={`text-base font-semibold ${styles.text}`}>{label}</Text>
-          </>
-        )}
-      </Pressable>
-    </MotiView>
+      {loading ? (
+        <Spinner color={styles.spinner} />
+      ) : (
+        <>
+          {icon}
+          <span className={`text-base font-semibold ${styles.text}`}>{label}</span>
+        </>
+      )}
+    </motion.button>
   );
 }

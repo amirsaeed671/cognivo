@@ -1,7 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
-import { MotiView } from "moti";
-import { Feather } from "@expo/vector-icons";
+import { motion } from "motion/react";
+import { Icon } from "./Icon";
 
 export type OptionState = "idle" | "selected" | "correct" | "incorrect" | "reveal-correct";
 
@@ -24,9 +25,9 @@ const STATE_STYLES: Record<OptionState, { container: string; text: string }> = {
 
 /**
  * A single quiz answer choice. Two animation layers:
- *  - outer MotiView: one-time entrance (pop + slide up), staggered by `index`
- *  - inner MotiView: keyed by `state`, so it remounts and re-plays a small
- *    "pulse" animation whenever the state changes (idle → correct/incorrect)
+ *  - outer: one-time entrance (slide up), staggered by `index`
+ *  - inner: keyed by `state`, so it remounts and re-plays a small "pulse"
+ *    whenever the state changes (idle → correct/incorrect)
  */
 export function AnswerOption({ text, index, state, onPress, disabled, visual }: AnswerOptionProps) {
   const styles = STATE_STYLES[state];
@@ -35,39 +36,39 @@ export function AnswerOption({ text, index, state, onPress, disabled, visual }: 
   const showCross = state === "incorrect";
 
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 12 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: "timing", duration: 250, delay: index * 70 }}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, delay: index * 0.07 }}
     >
-      <MotiView
+      <motion.div
         key={state}
-        from={{ scale: state === "idle" ? 1 : 1.05 }}
+        initial={{ scale: state === "idle" ? 1 : 1.05 }}
         animate={{ scale: 1 }}
         transition={{ type: "spring", damping: 10 }}
       >
-        <Pressable
-          onPress={onPress}
+        <button
+          type="button"
+          onClick={onPress}
           disabled={disabled}
-          accessibilityRole="button"
-          accessibilityLabel={`Answer ${text}${state === "correct" || state === "reveal-correct" ? ", correct answer" : state === "incorrect" ? ", wrong" : ""}`}
-          accessibilityState={{ disabled: Boolean(disabled), selected: state !== "idle" }}
-          className={`flex-row items-center justify-between rounded-2xl border-2 border-b-4 px-4 py-3.5 ${styles.container} ${isDimmed ? "opacity-50" : ""}`}
+          aria-label={`Answer ${text}${showCheck ? ", correct answer" : showCross ? ", wrong" : ""}`}
+          aria-pressed={state !== "idle"}
+          className={`flex w-full items-center justify-between rounded-2xl border-2 border-b-4 px-4 py-3.5 text-left transition-colors ${styles.container} ${isDimmed ? "opacity-50" : ""} ${disabled ? "" : "hover:border-brand/60"}`}
         >
-          {visual ? <View className="mr-3">{visual}</View> : null}
-          <Text className={`flex-1 text-base font-medium ${styles.text}`}>{text}</Text>
+          {visual ? <span className="mr-3">{visual}</span> : null}
+          <span className={`flex-1 text-base font-medium ${styles.text}`}>{text}</span>
           {showCheck && (
-            <View className="ml-2">
-              <Feather name="check" size={20} color={state === "correct" ? "#FFFFFF" : "#229954"} />
-            </View>
+            <span className="ml-2">
+              <Icon name="checkmark" size={20} color={state === "correct" ? "#FFFFFF" : "#229954"} />
+            </span>
           )}
           {showCross && (
-            <View className="ml-2">
-              <Feather name="x" size={20} color="#FFFFFF" />
-            </View>
+            <span className="ml-2">
+              <Icon name="close" size={20} color="#FFFFFF" />
+            </span>
           )}
-        </Pressable>
-      </MotiView>
-    </MotiView>
+        </button>
+      </motion.div>
+    </motion.div>
   );
 }
