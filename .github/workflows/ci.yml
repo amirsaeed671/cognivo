@@ -61,6 +61,9 @@ jobs:
           cache: gradle
 
       - uses: android-actions/setup-android@v3
+        with:
+          # the default also installs the long-gone 'tools' package, which fails
+          packages: platform-tools
 
       - run: npm ci
 
