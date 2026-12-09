@@ -1,0 +1,17 @@
+// CI-only Gradle init script: resolve Maven Central artifacts through Google's
+// mirror first. Maven Central rate-limits GitHub-hosted runners (HTTP 429),
+// which fails cold-cache builds. Applied with --init-script in ci.yml.
+def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+def addMirror = { RepositoryHandler repos ->
+    repos.maven { url = mirror; name = "MavenCentralGoogleMirror" }
+}
+
+beforeSettings { settings ->
+    addMirror(settings.pluginManagement.repositories)
+}
+
+allprojects {
+    buildscript { addMirror(repositories) }
+    addMirror(repositories)
+}

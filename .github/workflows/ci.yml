@@ -97,9 +97,11 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          # Maven Central sometimes rate-limits runners (HTTP 429); retry with backoff.
+          # Maven Central rate-limits runners (HTTP 429): resolve through Google's
+          # mirror (init script) and retry with backoff.
           for attempt in 1 2 3; do
             ./gradlew assembleRelease --no-daemon \
+              --init-script "$GITHUB_WORKSPACE/.github/gradle/maven-mirror.gradle" \
               -PversionCode=${{ steps.version.outputs.code }} \
               -PversionName=${{ steps.version.outputs.name }} && break
             [ "$attempt" = 3 ] && exit 1
