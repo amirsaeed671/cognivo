@@ -97,9 +97,15 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease --no-daemon \
-            -PversionCode=${{ steps.version.outputs.code }} \
-            -PversionName=${{ steps.version.outputs.name }}
+          # Maven Central sometimes rate-limits runners (HTTP 429); retry with backoff.
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon \
+              -PversionCode=${{ steps.version.outputs.code }} \
+              -PversionName=${{ steps.version.outputs.name }} && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::Gradle build failed (attempt $attempt), retrying in $((attempt * 60))s"
+            sleep $((attempt * 60))
+          done
           mv app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/${{ steps.version.outputs.apk }}"
 
       - uses: actions/upload-artifact@v4
