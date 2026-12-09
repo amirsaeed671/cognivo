@@ -10,5 +10,5 @@ export default defineConfig([
     files: ["tests/**"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "supabase/functions/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "supabase/functions/**", "android/**", "capacitor/www/**"]),
 ]);

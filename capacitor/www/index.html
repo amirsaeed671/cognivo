@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cognivo</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100vh; display: grid; place-items: center;
+        font-family: system-ui, -apple-system, Roboto, sans-serif;
+        background: #fffbf3; color: #2d3436; text-align: center; padding: 24px; box-sizing: border-box;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #14121f; color: #f5f3ff; } }
+      h1 { font-size: 22px; margin: 16px 0 8px; }
+      p { opacity: .75; margin: 0 0 24px; }
+      button {
+        background: #6c5ce7; color: #fff; border: 0; border-radius: 14px;
+        padding: 14px 28px; font-size: 16px; font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div style="font-size: 48px">🧠</div>
+      <h1>You're offline</h1>
+      <p>Cognivo needs an internet connection. Check your connection and try again.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>
