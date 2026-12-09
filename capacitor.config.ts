@@ -6,7 +6,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * permissions) need a new APK. `capacitor/www` is a tiny offline fallback that
  * Capacitor requires as webDir.
  */
-const SERVER_URL = process.env.CAPACITOR_SERVER_URL ?? "https://cognivo.vercel.app";
+const SERVER_URL = process.env.CAPACITOR_SERVER_URL ?? "https://cognivo-pi.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "com.cognivo.app",
