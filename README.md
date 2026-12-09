@@ -100,7 +100,7 @@ Or from the CLI: `npx vercel` (preview) / `npx vercel --prod`.
 ## Android app
 
 `android/` is a [Capacitor](https://capacitorjs.com) shell that loads the live site
-(`server.url` in `capacitor.config.ts`, default `https://cognivo.vercel.app`). Web changes
+(`server.url` in `capacitor.config.ts`, default `https://cognivo-pi.vercel.app`). Web changes
 reach the app with every Vercel deploy; a new APK is only needed for native changes
 (plugins, icon, permissions). Inside the app, sharing and haptics use native plugins
 (`src/lib/native.ts`, `share.ts`, `haptics.ts`); `capacitor/www/` is the offline page.

@@ -133,4 +133,4 @@ export const CARD_THEMES = {
 export type CardThemeKey = keyof typeof CARD_THEMES;
 
 /** Where the share card points people. */
-export const APP_LINK = "cognivo.app";
+export const APP_LINK = "cognivo-pi.vercel.app";
