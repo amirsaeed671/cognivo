@@ -30,3 +30,7 @@ example
 
 # server-only secrets for scripts/seedDailyChallenge.ts
 .env.server
+
+# Android signing keys
+*.keystore
+*.jks

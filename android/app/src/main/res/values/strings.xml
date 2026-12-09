@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cognivo</string>
+    <string name="title_activity_main">Cognivo</string>
+    <string name="package_name">com.cognivo.app</string>
+    <string name="custom_url_scheme">com.cognivo.app</string>
+</resources>

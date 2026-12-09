@@ -33,7 +33,7 @@ A daily aptitude-quiz app positioned as an antidote to brain rot — see
 
 Next.js 16 (App Router) · React 19 · Tailwind CSS 4 (CSS-variable theming) · Motion ·
 Supabase (anonymous auth, Postgres RPCs, Edge Functions, pg_cron) · React Query ·
-html-to-image · canvas-confetti · Sentry · deployed on Vercel.
+html-to-image · canvas-confetti · Sentry · deployed on Vercel · Capacitor 9 Android app.
 
 ## Setup
 
@@ -97,6 +97,29 @@ Or from the CLI: `npx vercel` (preview) / `npx vercel --prod`.
 | Supporter unlock | Wire a web checkout (e.g. RevenueCat Web Billing or Stripe) into `src/lib/purchases.ts`, point its webhook at `…/functions/v1/revenuecat-webhook` (or an equivalent) so `profiles.is_supporter` stays in sync, and set `FREE_ACCESS = false`. |
 | Privacy policy URL | Public at `/privacy` on your deployment — no sign-in needed. |
 
+## Android app
+
+`android/` is a [Capacitor](https://capacitorjs.com) shell that loads the live site
+(`server.url` in `capacitor.config.ts`, default `https://cognivo.vercel.app`). Web changes
+reach the app with every Vercel deploy; a new APK is only needed for native changes
+(plugins, icon, permissions). Inside the app, sharing and haptics use native plugins
+(`src/lib/native.ts`, `share.ts`, `haptics.ts`); `capacitor/www/` is the offline page.
+
+**Releases.** The `android` job in `.github/workflows/ci.yml` runs after the checks pass on every
+run. Pull requests get the APK as a workflow artifact. Each push to `main` publishes a GitHub
+Release tagged `v<package.json version>-build.<run number>` with the APK attached
+(`versionCode` = run number, so every build installs as an update).
+
+**Signing (one-time).** Run `./scripts/android-keystore.sh`. It creates
+`~/.android-keystores/cognivo-release.keystore` and sets the four Actions secrets
+(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`). Back the keystore and password up: without them the installed apps
+can't be updated. Until the secrets exist, CI signs with a throwaway debug key and warns.
+
+**Local build** (Node 24, JDK 21, Android SDK): `npm run android:apk` builds a debug APK, and
+`npm run android:open` opens Android Studio. To point a local build at your dev server, run
+`CAPACITOR_SERVER_URL=http://<lan-ip>:3000 npm run cap:sync`.
+
 ## Metrics
 
 PRD success metrics live in the private `analytics` schema (SQL editor):
@@ -117,6 +140,8 @@ npm run typecheck      # app + tests
 npm test               # generator property tests + every migration/RPC on PGlite
 npm run seed:daily -- --date=2026-10-24 --dry-run   # preview a day's generated questions
 npm run seed:daily -- --date=2026-10-24 [--force]   # seed via the Edge Function (needs .env.server)
+npm run cap:sync       # copy Capacitor config/plugins into android/
+npm run android:apk    # debug APK (needs the Android SDK)
 ```
 
 ## Layout
@@ -133,4 +158,5 @@ src/lib/            supabase, auth, queries, free play + adaptive levels, mistak
                     badges, analytics, storage, share, purchases
 supabase/           migrations (schema, RPCs, question bank, analytics, cron) and Edge Functions
 tests/              node:test suites (generators, database on PGlite)
+android/            Capacitor Android project (capacitor.config.ts, capacitor/www offline page)
 ```
